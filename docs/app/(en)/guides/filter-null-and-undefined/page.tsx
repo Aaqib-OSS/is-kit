@@ -27,7 +27,7 @@ const values: Array<string | null | undefined> = [
   undefined,
 ];
 
-const names = values.filter(isNotNil);
+const names: string[] = values.filter(isNotNil);
 //    ^? string[]`;
 
 const booleanShortcut = `const values: Array<string | null | undefined> = [

@@ -6,6 +6,16 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/) and [Sem
 
 ---
 
+## [Unreleased]
+
+### Docs
+
+- make the contribution guide discoverable and clarify the first-contribution workflow
+
+### Test
+
+- type-check the nullish-filtering guide example against the built package
+
 ## [v1.17.0] - 2026-11-27
 
 ### Added
