@@ -24,7 +24,13 @@ Run the check that matches your change:
 ```sh
 pnpm test                  # runtime behavior
 pnpm test:types            # TypeScript narrowing and declarations
-pnpm -C docs test:examples # selected docs examples
+```
+
+For selected documentation examples, build the package first, then run the example check. This is required on a fresh checkout because the docs TypeScript config resolves `is-kit` from `dist/`:
+
+```sh
+pnpm build
+pnpm -C docs test:examples
 ```
 
 Before opening a pull request, run the full local CI set:
@@ -37,12 +43,14 @@ For docs changes, also run `pnpm -C docs lint` and `pnpm -C docs build`.
 
 ## Workflow
 
+Before starting work, comment on the issue and wait for a maintainer to assign it to you. If an issue does not exist, open one first. This helps maintainers avoid duplicate work and agree on the expected behavior.
+
 1. Fork this repository.
 2. Clone your fork.
 3. Create a focused branch.
 4. Implement the change with matching tests or documentation.
 5. Run the relevant checks.
-6. Open a pull request with the rationale and validation results.
+6. Open a pull request with the rationale and validation results. A draft pull request is welcome while work is in progress.
 
 ```sh
 git clone https://github.com/YOUR-USERNAME/is-kit.git
@@ -81,4 +89,18 @@ docs(contributing): clarify local checks
 - Add JSDoc when introducing a public API.
 - Preserve runtime behavior and TypeScript narrowing unless the change explicitly updates the contract.
 
+### TypeScript guard and refinement conventions
+
+- Prefer returning `Predicate<T>` for guards that accept `unknown` and narrow to `T`.
+- Use `Refine<A, B>` when the input type is already known as `A` and the predicate narrows it to `B`.
+- Keep typed-input overloads such as `oneOf<A>(...)` as type predicates; use `Predicate<...>` for the `unknown`-input shape.
+- Use `const` generics for comparator helpers when they preserve literal types, such as `equals<const T>(target: T): Predicate<T>`.
+- Keep type-predicate forms when returned functions need additional input generics, such as `equalsKey` returning `<A>(input) is A & ...`.
+
+## Contributor recognition
+
+The [release notes](CHANGELOG.md) welcome first-time contributors and recognize returning contributors for implementation, testing, and documentation work.
+
 See `AGENTS.md` for repository-specific conventions and `DEVELOPER.md` for the project map and release workflow.
+
+Thank you for helping improve is-kit!
