@@ -119,6 +119,8 @@ pnpm -C docs lint
 4. Follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`)
 5. Open a PR with a brief rationale (screenshots for docs changes help)
 
+See `CONTRIBUTING.md` for the newcomer workflow and change-specific checks.
+
 ## Release & Publish
 
 - Versioning: bump via `pnpm version` (e.g., `pnpm version minor`)

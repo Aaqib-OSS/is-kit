@@ -929,7 +929,7 @@ Requires Node 22.23.4 and pnpm 11.2.2.
 - `pnpm test:types`
 - `pnpm test:package`
 
-See `DEVELOPER.md` for setup details and `CONTRIBUTE.md` for contribution workflow.
+See `DEVELOPER.md` for setup details and `CONTRIBUTING.md` for the contribution workflow.
 
 Pick a guard, compose it, and ship with confidence 🚀
 
