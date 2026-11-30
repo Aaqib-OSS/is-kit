@@ -15,5 +15,7 @@ jobs:
         uses: ./.github/actions/setup-project
       - name: Run build
         run: mise run build
+      - name: Type-check selected docs examples
+        run: pnpm --filter ./docs test:examples
       - name: Smoke-test package artifact with vlt
         run: mise run test-package-vlt
