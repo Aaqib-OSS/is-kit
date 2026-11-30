@@ -122,6 +122,22 @@ export default function OneOfPage() {
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
+          <Heading variant='h2'>Evaluation behavior</Heading>
+          <Paragraph>
+            The returned guard evaluates the supplied guards in order and stops
+            at the first one that passes. If none passes, it evaluates each
+            guard once and returns <code>false</code>. With no guards,{' '}
+            <code>oneOf()</code> returns a guard that always returns{' '}
+            <code>false</code>.
+          </Paragraph>
+          <Paragraph>
+            If an invoked guard throws, the error propagates and later guards
+            are not evaluated.
+          </Paragraph>
+        </Stack>
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
           <Heading variant='h2'>Discriminated unions</Heading>
           <Paragraph>
             When the guards share a known input type, <code>oneOf</code>{' '}
