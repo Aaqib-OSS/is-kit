@@ -235,7 +235,7 @@ const API_CATALOG = [
     summary: 'Guard records with key and value guards.',
     seoTitle: 'recordOf — TypeScript Record Type Guard | is-kit',
     seoDescription:
-      'Validate TypeScript records at runtime by composing guards for their enumerable keys and values with recordOf.'
+      'Validate TypeScript records at runtime by composing guards for all own string-keyed properties and their values with recordOf.'
   },
   {
     id: 'struct',
