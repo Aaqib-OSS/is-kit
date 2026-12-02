@@ -23,7 +23,20 @@ const isUser = typedStruct<User>()({
 
 isUser({ id: 1, name: 'Neko' }); // true
 isUser({ id: 1, name: 'Neko', nickname: 'nya' }); // true
+isUser({ id: 1, name: 'Neko', extra: true }); // true (extra keys allowed by default)
 isUser({ id: 1, name: 'Neko', nickname: 123 }); // false
+
+const isExactUser = typedStruct<User>()(
+  {
+    id: isNumber,
+    name: isString,
+    nickname: optionalKey(isString),
+  },
+  { exact: true }
+);
+
+isExactUser({ id: 1, name: 'Neko' }); // true
+isExactUser({ id: 1, name: 'Neko', extra: true }); // false (extra keys rejected)
 
 // typedStruct checks the hand-written struct fields against User.
 typedStruct<User>()({
@@ -71,6 +84,12 @@ export default function TypedStructPage() {
             Drift detection is limited to string-keyed properties. Numeric and
             symbol properties are excluded from <code>TypedStructShape</code>{' '}
             and cannot be declared or validated by the resulting guard.
+          </Paragraph>
+          <Paragraph>
+            Like <code>struct</code>, extra properties are allowed by default.
+            Pass <code>{'{ exact: true }'}</code> as the second argument to the
+            shape builder to reject any extra own enumerable string-keyed
+            properties not declared in the shape.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
