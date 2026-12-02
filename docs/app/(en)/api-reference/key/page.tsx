@@ -135,6 +135,12 @@ export default function KeyPage() {
             literal key narrows that property; a multi-value key domain narrows
             only to <code>object</code>.
           </Paragraph>
+          <Paragraph>
+            <code>hasKey</code> checks own-property presence only and never
+            reads the property value: own accessor properties count as present
+            without invoking their getters, inherited properties (and inherited
+            getters) are rejected, and null-prototype objects are supported.
+          </Paragraph>
         </Stack>
         <CodeBlock language='ts' code={sampleHasKey} />
       </Stack>
@@ -146,6 +152,12 @@ export default function KeyPage() {
             Useful as a compact pre-check before discriminated-union
             refinements. Key-specific narrowing requires every argument to be a
             singleton literal key.
+          </Paragraph>
+          <Paragraph>
+            Like <code>hasKey</code>, <code>hasKeys</code> checks own-property
+            presence without reading values, so own accessor getters and
+            unrelated getters are never invoked, inherited properties are
+            rejected, and null-prototype objects are supported.
           </Paragraph>
         </Stack>
         <CodeBlock language='ts' code={sampleHasKeys} />
