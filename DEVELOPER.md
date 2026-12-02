@@ -57,6 +57,8 @@ Alias: `@/*` → `src/` (see root tsconfig and jest `moduleNameMapper`).
 
 ## Everyday Commands
 
+- `pnpm format` format the repository with Oxfmt
+- `pnpm format:check` check formatting without writing changes
 - `pnpm lint` run Oxlint over the repo
 - `pnpm build` bundle via tsdown (cleans dist/, builds ESM+CJS+types)
 - `pnpm test` run Jest specs under `tests/`

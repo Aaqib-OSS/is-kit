@@ -22,6 +22,8 @@
 ## Build, Test, and Development
 
 - Install: `pnpm install`
+- Format: `pnpm format` — format the repository with Oxfmt.
+- Check formatting: `pnpm format:check` — check formatting without writing changes.
 - Lint: `pnpm lint` — Oxlint over the repo.
 - Build: `pnpm build` — bundles via `tsdown` to `dist/` (ESM + CJS + types).
 - Test (runtime): `pnpm test` — runs Jest specs in `tests/`.
