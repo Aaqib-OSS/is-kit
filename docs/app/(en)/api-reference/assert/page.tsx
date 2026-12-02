@@ -50,8 +50,12 @@ export default function AssertPage() {
         <Stack gap='xs'>
           <Heading variant='h2'>Assert with Guard</Heading>
           <Paragraph>
-            Throws when the guard fails; otherwise continues with a narrowed
-            value.
+            Evaluates the guard once with the original input. When the guard
+            returns <code>false</code>, <code>assert</code> throws{' '}
+            <code>Error(&apos;Assertion failed&apos;)</code> by default, or uses
+            the custom message if one is supplied. If the guard itself throws,
+            that error propagates unchanged rather than being replaced by an
+            assertion error.
           </Paragraph>
         </Stack>
         <CodeBlock language='ts' code={sampleGuardAssert} />
