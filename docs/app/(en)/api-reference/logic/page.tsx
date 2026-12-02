@@ -101,7 +101,9 @@ export default function LogicPage() {
           <Heading variant='h1'>logic</Heading>
           <Paragraph>
             Logical combinators to compose guards and refinements in a type-safe
-            way.
+            way. <code>and</code> evaluates its precondition first and only
+            runs the condition when the precondition passes — if the precondition
+            fails, the condition is skipped.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
@@ -123,7 +125,9 @@ export default function LogicPage() {
         <Stack gap='xs'>
           <Heading variant='h2'>andAll</Heading>
           <Paragraph>
-            Chain multiple refinements after a precondition.
+            Chain multiple refinements after a precondition. Steps are evaluated
+            in order, and evaluation stops after the first failing step so later
+            refinements are not invoked.
           </Paragraph>
         </Stack>
         <CodeBlock language='ts' code={sampleAndAll} />
