@@ -8,6 +8,15 @@ import {
 import { isString } from '@/core/primitive';
 import { predicateToRefine } from '@/core';
 
+const captureThrown = (fn: () => unknown): unknown => {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  throw new Error('Expected function to throw');
+};
+
 describe('nullable', () => {
   it('accepts null or values passing the inner guard', () => {
     const isNullableString = nullable(isString);
@@ -37,6 +46,16 @@ describe('nullable', () => {
     expect(nullable(inner)(null)).toBe(true);
     expect(inner).not.toHaveBeenCalled();
   });
+
+  it('propagates errors thrown by the inner guard unchanged', () => {
+    const error = new Error('inner failure');
+    const inner = jest.fn((_value: unknown): _value is string => {
+      throw error;
+    });
+
+    expect(captureThrown(() => nullable(inner)('hello'))).toBe(error);
+    expect(inner).toHaveBeenCalledWith('hello');
+  });
 });
 
 describe('nonNull', () => {
@@ -63,6 +82,16 @@ describe('nonNull', () => {
 
     expect(nonNull(inner)(null)).toBe(false);
     expect(inner).not.toHaveBeenCalled();
+  });
+
+  it('propagates errors thrown by the inner guard unchanged', () => {
+    const error = new Error('inner failure');
+    const inner = jest.fn((_value: unknown): _value is string => {
+      throw error;
+    });
+
+    expect(captureThrown(() => nonNull(inner)('hello'))).toBe(error);
+    expect(inner).toHaveBeenCalledWith('hello');
   });
 });
 
@@ -94,6 +123,16 @@ describe('nullish', () => {
     expect(isNullishString(undefined)).toBe(true);
     expect(inner).not.toHaveBeenCalled();
   });
+
+  it('propagates errors thrown by the inner guard unchanged', () => {
+    const error = new Error('inner failure');
+    const inner = jest.fn((_value: unknown): _value is string => {
+      throw error;
+    });
+
+    expect(captureThrown(() => nullish(inner)('hello'))).toBe(error);
+    expect(inner).toHaveBeenCalledWith('hello');
+  });
 });
 
 describe('optional', () => {
@@ -124,6 +163,16 @@ describe('optional', () => {
     expect(optional(inner)(undefined)).toBe(true);
     expect(inner).not.toHaveBeenCalled();
   });
+
+  it('propagates errors thrown by the inner guard unchanged', () => {
+    const error = new Error('inner failure');
+    const inner = jest.fn((_value: unknown): _value is string => {
+      throw error;
+    });
+
+    expect(captureThrown(() => optional(inner)('hello'))).toBe(error);
+    expect(inner).toHaveBeenCalledWith('hello');
+  });
 });
 
 describe('required', () => {
@@ -152,5 +201,15 @@ describe('required', () => {
 
     expect(required(inner)(undefined)).toBe(false);
     expect(inner).not.toHaveBeenCalled();
+  });
+
+  it('propagates errors thrown by the inner guard unchanged', () => {
+    const error = new Error('inner failure');
+    const inner = jest.fn((_value: unknown): _value is string | undefined => {
+      throw error;
+    });
+
+    expect(captureThrown(() => required(inner)('hello'))).toBe(error);
+    expect(inner).toHaveBeenCalledWith('hello');
   });
 });
