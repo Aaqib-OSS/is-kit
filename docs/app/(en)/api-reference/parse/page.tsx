@@ -53,6 +53,24 @@ export default function ParsePage() {
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
+          <Heading variant='h2'>Guard error behavior</Heading>
+          <Paragraph>
+            <code>safeParse</code> and the parser returned by{' '}
+            <code>safeParseWith</code> only translate the guard&apos;s boolean
+            result: returning <code>false</code> produces{' '}
+            <code>{'{ valid: false }'}</code>, and returning <code>true</code>{' '}
+            produces <code>{'{ valid: true, value }'}</code>.
+          </Paragraph>
+          <Paragraph>
+            Neither helper catches exceptions thrown by the guard. If the guard
+            throws an <code>Error</code> or any other value, that thrown value
+            propagates directly to the caller instead of becoming{' '}
+            <code>{'{ valid: false }'}</code>.
+          </Paragraph>
+        </Stack>
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
           <Heading variant='h2'>safeJsonParse error boundaries</Heading>
           <Paragraph>
             Only JSON decoding errors are caught. Malformed JSON text that
@@ -62,8 +80,8 @@ export default function ParsePage() {
             not turned into a string to satisfy the guard.
           </Paragraph>
           <Paragraph>
-            The guard is called outside the decoding try/catch, so an
-            exception thrown by the supplied guard is not converted to{' '}
+            The guard is called outside the decoding try/catch, so an exception
+            thrown by the supplied guard is not converted to{' '}
             {'{ valid: false }'}; it propagates to the caller. Wrap the call in
             your own try/catch only if your guard can throw.
           </Paragraph>
