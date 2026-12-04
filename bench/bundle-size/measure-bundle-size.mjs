@@ -37,7 +37,12 @@ async function withRollup(file) {
   const bundle = await rollup({
     input: join(fixturesDir, file),
     plugins: [nodeResolve(), terser({ ecma: 2020, module: true })],
-    onwarn() {},
+    onwarn(warning, defaultHandler) {
+      if (warning.code === 'UNRESOLVED_IMPORT') {
+        throw new Error(warning.message);
+      }
+      defaultHandler(warning);
+    },
   });
   const { output } = await bundle.generate({ format: 'esm' });
   return size(output[0].code);
