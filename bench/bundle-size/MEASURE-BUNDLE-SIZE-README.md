@@ -52,8 +52,6 @@ dependencies, and which guards you combine. Treat these as a guide.
 
 ## Tree-shaking
 
-## Tree-shaking
-
 Unused exports are removed. A single-guard fixture is far smaller than the
 all-exports fixture (about 2.3 kB vs 9.9 kB with esbuild). However, esbuild
 keeps some code that nothing references.
