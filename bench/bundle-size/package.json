@@ -1,0 +1,23 @@
+{
+  "name": "is-kit-bundle-size",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "measure": "node measure-bundle-size.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "is-kit": "1.17.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "rollup": "4.34.0",
+    "@rollup/plugin-node-resolve": "16.0.0",
+    "@rollup/plugin-terser": "0.4.4"
+  },
+  "private": true,
+  "type": "module"
+}
