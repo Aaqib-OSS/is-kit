@@ -37,6 +37,9 @@ isObject({}); // true
 isObject(null); // false
 isPlainObject({ a: 1 }); // true
 isPlainObject(Object.create(null)); // true
+class Custom {}
+isPlainObject(new Custom()); // false
+isPlainObject(Object.create(Object.create(null))); // false
 
 // Collections
 isArray([]); // true
@@ -88,6 +91,14 @@ export default function ObjectPage() {
             <code className='mx-1'>isBlob</code>, and{' '}
             <code className='mx-1'>isFile</code> return <code>false</code> in
             runtimes that do not provide the corresponding constructor.
+          </Paragraph>
+          <Paragraph>
+            <code className='mr-1'>isPlainObject</code> accepts ordinary plain
+            objects, <code>null</code>-prototype objects (
+            <code>Object.create(null)</code>), and plain objects created in
+            other JavaScript realms. It rejects objects with custom prototypes,
+            such as class instances or objects inheriting from a custom{' '}
+            <code>null</code>-prototype parent.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
