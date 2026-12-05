@@ -1,17 +1,4 @@
 import type { Locale } from '@/constants/i18n';
-import type { EcosystemProjectId } from '@/constants/ecosystem';
-
-export type EcosystemCopy = {
-  title: string;
-  description: string;
-  by: string;
-  liveLink: string;
-  sourceLink: string;
-  projects: Record<
-    EcosystemProjectId,
-    { description: string; status?: string; notice: string; caution?: string }
-  >;
-};
 
 /**
  * Bundle of locale-specific copy consumed by the docs landing page sections.
@@ -33,7 +20,6 @@ type Dict = {
       zeroDependencyComposition: { title: string; description: string };
     };
     api: { title: string; fullReferenceLinkText: string };
-    ecosystem: EcosystemCopy;
   };
 };
 
@@ -77,25 +63,6 @@ const en: Dict = {
         title: 'Zero-dependency composition',
         description:
           'Build larger checks from small TypeScript predicates without introducing a schema runtime or additional dependencies.'
-      }
-    },
-    ecosystem: {
-      title: 'Ecosystem',
-      description:
-        'Discover independent community-built tools and projects powered by is-kit.',
-      by: 'By',
-      liveLink: 'Visit project',
-      sourceLink: 'Source repository',
-      projects: {
-        playground: {
-          description:
-            'Explore guard composition, object schemas, collections, unions, and TypeScript narrowing in an interactive playground.',
-          status: 'Public alpha',
-          notice:
-            'An independent community project, not an official is-kit product.',
-          caution:
-            'Do not execute untrusted or sensitive code in the playground.'
-        }
       }
     },
     api: {
@@ -145,25 +112,6 @@ const nl: Dict = {
         title: 'Compositie zonder dependencies',
         description:
           'Bouw grotere controles uit kleine TypeScript-predicaten zonder een schema-runtime of aanvullende dependencies toe te voegen.'
-      }
-    },
-    ecosystem: {
-      title: 'Ecosysteem',
-      description:
-        'Ontdek onafhankelijke tools en projecten van de community, gebouwd met is-kit.',
-      by: 'Door',
-      liveLink: 'Bekijk project',
-      sourceLink: 'Broncode',
-      projects: {
-        playground: {
-          description:
-            'Ontdek guardcompositie, objectschema’s, collecties, unions en TypeScript-narrowing in een interactieve playground.',
-          status: 'Publieke alfa',
-          notice:
-            'Een onafhankelijk communityproject, geen officieel product van is-kit.',
-          caution:
-            'Voer geen onbetrouwbare of gevoelige code uit in de playground.'
-        }
       }
     },
     api: {

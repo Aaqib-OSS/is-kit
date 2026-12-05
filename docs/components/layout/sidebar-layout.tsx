@@ -77,12 +77,7 @@ export function SidebarLayout({
 
   return (
     <div className='relative flex w-full overflow-x-hidden'>
-      <Sidebar
-        sections={sections}
-        open={open}
-        className='bg-background'
-        onNavigate={() => setOpen(false)}
-      />
+      <Sidebar sections={sections} open={open} className='bg-background' />
       {open ? (
         <div
           role='presentation'

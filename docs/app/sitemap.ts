@@ -51,5 +51,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: index === 0 ? 0.9 : 0.85
   }));
 
-  return [...localizedHomePages, ...guidePages, ...apiReferencePages];
+  return [
+    ...localizedHomePages,
+    ...guidePages,
+    ...apiReferencePages,
+    {
+      url: toAbsoluteUrl('/ecosystem'),
+      changeFrequency: 'monthly',
+      priority: 0.8
+    }
+  ];
 }

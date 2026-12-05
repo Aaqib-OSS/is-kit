@@ -10,7 +10,6 @@ type SiteNavProps = {
   showSeparators?: boolean;
   /** Layout direction for the nav links. Defaults to `horizontal`. */
   orientation?: 'horizontal' | 'vertical';
-  onNavigate?: () => void;
 };
 
 function LanguageLinks({ showSeparator }: { showSeparator: boolean }) {
@@ -33,10 +32,8 @@ function LanguageLinks({ showSeparator }: { showSeparator: boolean }) {
 export function SiteNav({
   className,
   showSeparators = true,
-  orientation = 'horizontal',
-  onNavigate
+  orientation = 'horizontal'
 }: SiteNavProps) {
-  const pathname = usePathname();
   const baseClasses =
     orientation === 'horizontal'
       ? 'flex items-center gap-4 text-sm text-muted-foreground'
@@ -52,11 +49,7 @@ export function SiteNav({
       <Link href='/guides' className='group'>
         <span className='link-underline'>Guides</span>
       </Link>
-      <Link
-        href={pathname === '/nl' ? '/nl#ecosystem' : '/#ecosystem'}
-        className='group'
-        onClick={onNavigate}
-      >
+      <Link href='/ecosystem' className='group'>
         <span className='link-underline'>Ecosystem</span>
       </Link>
       <a
