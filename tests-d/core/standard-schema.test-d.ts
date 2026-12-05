@@ -1,5 +1,6 @@
 import { expectAssignable, expectType } from 'tsd';
-import { isString, toStandardSchema } from 'is-kit';
+import { isString, struct, toStandardSchema } from 'is-kit';
+import type { Predicate } from 'is-kit';
 
 // =============================================
 // describe: toStandardSchema
@@ -40,3 +41,18 @@ type StandardSchemaV1<Input, Output> = {
   };
 };
 expectAssignable<StandardSchemaV1<string, string>>(schema);
+
+// it: leaves the adapted guard's own narrowing unchanged
+const isUser = struct({ name: isString } as const);
+const userSchema = toStandardSchema(isUser);
+expectType<Predicate<Readonly<{ name: string }>>>(isUser);
+
+declare let userCandidate: unknown;
+if (isUser(userCandidate)) {
+  expectType<Readonly<{ name: string }>>(userCandidate);
+}
+
+// it: carries the guard's narrowed type into the schema types
+type UserTypes = NonNullable<(typeof userSchema)['~standard']['types']>;
+expectType<Readonly<{ name: string }>>({} as UserTypes['input']);
+expectType<Readonly<{ name: string }>>({} as UserTypes['output']);
