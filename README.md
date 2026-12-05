@@ -913,6 +913,12 @@ For detailed API pages and more examples, see:
 Start with [How to safely filter null and undefined from arrays in
 TypeScript](https://is-kit.dev/guides/filter-null-and-undefined).
 
+## 🌱 Ecosystem
+
+Discover independent community-built tools and projects on the [Ecosystem page](https://is-kit.dev/ecosystem).
+
+- **is-kit Playground** (public alpha), by [@skmoniri](https://github.com/skmoniri): Explore guards, schemas, collections, unions, and TypeScript narrowing interactively. [Try the playground](https://skmoniri.github.io/is-kit-playground/) · [Source](https://github.com/skmoniri/is-kit-playground). This is an independent community project, not an official is-kit product. Do not execute untrusted or sensitive code in the playground.
+
 ## Compatibility
 
 is-kit requires Node.js 22 or later. CI validates the packed npm artifact on

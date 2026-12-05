@@ -49,6 +49,9 @@ export function SiteNav({
       <Link href='/guides' className='group'>
         <span className='link-underline'>Guides</span>
       </Link>
+      <Link href='/ecosystem' className='group'>
+        <span className='link-underline'>Ecosystem</span>
+      </Link>
       <a
         href='https://github.com/necoz-oss/is-kit'
         target='_blank'

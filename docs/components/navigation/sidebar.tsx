@@ -74,7 +74,7 @@ export function Sidebar({ sections, open, className }: SidebarProps) {
         <SiteNav
           orientation='vertical'
           showSeparators={false}
-          className='sm:hidden ml-2 mt-6'
+          className='md:hidden ml-2 mt-6'
         />
       </nav>
     </aside>
