@@ -4,6 +4,7 @@ import { FeaturesSection } from '@/components/landing-page/features-section';
 import { APIReferencePreview } from '@/components/api-reference/preview';
 import { InstallSection } from '@/components/landing-page/install-section';
 import { UsageSection } from '@/components/landing-page/usage-section';
+import { EcosystemSection } from '@/components/landing-page/ecosystem-section';
 import { Heading } from '@/components/ui/heading';
 import { getDictionary } from '@/lib/dictionaries';
 import { DEFAULT_LOCALE, LOCALE_PATHS, type Locale } from '@/constants/i18n';
@@ -113,6 +114,7 @@ export async function HomePage({ locale }: { locale: Locale }) {
         title={dict.top.api.title}
         fullReferenceLinkText={dict.top.api.fullReferenceLinkText}
       />
+      <EcosystemSection copy={dict.top.ecosystem} />
     </div>
   );
 }

@@ -24,9 +24,15 @@ export type SidebarProps = {
   open: boolean;
   /** Additional classes merged onto the aside element. */
   className?: string;
+  onNavigate?: () => void;
 };
 
-export function Sidebar({ sections, open, className }: SidebarProps) {
+export function Sidebar({
+  sections,
+  open,
+  className,
+  onNavigate
+}: SidebarProps) {
   const pathname = usePathname();
   return (
     <aside
@@ -74,7 +80,8 @@ export function Sidebar({ sections, open, className }: SidebarProps) {
         <SiteNav
           orientation='vertical'
           showSeparators={false}
-          className='sm:hidden ml-2 mt-6'
+          className='md:hidden ml-2 mt-6'
+          onNavigate={onNavigate}
         />
       </nav>
     </aside>

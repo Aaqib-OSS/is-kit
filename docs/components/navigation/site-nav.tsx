@@ -10,6 +10,7 @@ type SiteNavProps = {
   showSeparators?: boolean;
   /** Layout direction for the nav links. Defaults to `horizontal`. */
   orientation?: 'horizontal' | 'vertical';
+  onNavigate?: () => void;
 };
 
 function LanguageLinks({ showSeparator }: { showSeparator: boolean }) {
@@ -32,8 +33,10 @@ function LanguageLinks({ showSeparator }: { showSeparator: boolean }) {
 export function SiteNav({
   className,
   showSeparators = true,
-  orientation = 'horizontal'
+  orientation = 'horizontal',
+  onNavigate
 }: SiteNavProps) {
+  const pathname = usePathname();
   const baseClasses =
     orientation === 'horizontal'
       ? 'flex items-center gap-4 text-sm text-muted-foreground'
@@ -48,6 +51,13 @@ export function SiteNav({
       </a>
       <Link href='/guides' className='group'>
         <span className='link-underline'>Guides</span>
+      </Link>
+      <Link
+        href={pathname === '/nl' ? '/nl#ecosystem' : '/#ecosystem'}
+        className='group'
+        onClick={onNavigate}
+      >
+        <span className='link-underline'>Ecosystem</span>
       </Link>
       <a
         href='https://github.com/necoz-oss/is-kit'
