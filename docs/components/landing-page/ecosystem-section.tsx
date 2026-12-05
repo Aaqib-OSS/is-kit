@@ -22,7 +22,15 @@ export function EcosystemSection({ copy }: { copy: EcosystemCopy }) {
               className='rounded-lg border border-border p-6'
             >
               <Heading variant='h3' className='mb-2'>
-                {project.name}
+                <a
+                  href={project.url}
+                  target='_blank'
+                  rel='noreferrer'
+                  className='group inline-block rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+                >
+                  {project.name}
+                  <span className='block h-px w-0 bg-primary transition-[width] duration-500 group-hover:w-full' />
+                </a>
               </Heading>
               <p className='mb-3 text-sm text-muted-foreground'>
                 {copy.by}{' '}
