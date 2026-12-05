@@ -97,10 +97,16 @@ docs(contributing): clarify local checks
 - Use `const` generics for comparator helpers when they preserve literal types, such as `equals<const T>(target: T): Predicate<T>`.
 - Keep type-predicate forms when returned functions need additional input generics, such as `equalsKey` returning `<A>(input) is A & ...`.
 
+## Contribution licensing
+
+By submitting a contribution, you agree to license it under the [MIT License](LICENSE).
+
+Please only submit contributions that you have the right to license under these terms.
+
 ## Contributor recognition
 
 The [release notes](CHANGELOG.md) welcome first-time contributors and recognize returning contributors for implementation, testing, and documentation work.
 
-See `AGENTS.md` for repository-specific conventions and `DEVELOPER.md` for the project map and release workflow.
+See [MAINTAINERS.md](MAINTAINERS.md) for who maintains the project and what that involves. See `AGENTS.md` for repository-specific conventions and `DEVELOPER.md` for the project map and release workflow.
 
 Thank you for helping improve is-kit!
