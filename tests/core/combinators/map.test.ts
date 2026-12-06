@@ -148,3 +148,52 @@ describe('mapOf (runtime)', () => {
     expect(isStringNumberMap(map)).toBe(true);
   });
 });
+
+describe('mapOf container checks (runtime)', () => {
+  const invalidContainers: readonly unknown[] = [
+    [['a', 1]],
+    { [Symbol.toStringTag]: 'Map', size: 1 },
+    new Set(['a']),
+    null,
+    undefined
+  ];
+
+  it('rejects invalid containers without calling the key or value guard', () => {
+    for (const input of invalidContainers) {
+      const keyGuard = jest.fn(isString);
+      const valueGuard = jest.fn(isNumber);
+
+      expect(mapOf(keyGuard, valueGuard)(input)).toBe(false);
+      expect(keyGuard).not.toHaveBeenCalled();
+      expect(valueGuard).not.toHaveBeenCalled();
+    }
+  });
+
+  it('accepts an empty map without calling the key or value guard', () => {
+    const keyGuard = jest.fn(isString);
+    const valueGuard = jest.fn(isNumber);
+
+    expect(mapOf(keyGuard, valueGuard)(new Map())).toBe(true);
+    expect(keyGuard).not.toHaveBeenCalled();
+    expect(valueGuard).not.toHaveBeenCalled();
+  });
+
+  it('calls the key and value guards for each entry of a valid map', () => {
+    const keyGuard = jest.fn(isString);
+    const valueGuard = jest.fn(isNumber);
+
+    expect(
+      mapOf(
+        keyGuard,
+        valueGuard
+      )(
+        new Map([
+          ['a', 1],
+          ['b', 2]
+        ])
+      )
+    ).toBe(true);
+    expect(keyGuard).toHaveBeenCalledTimes(2);
+    expect(valueGuard).toHaveBeenCalledTimes(2);
+  });
+});
