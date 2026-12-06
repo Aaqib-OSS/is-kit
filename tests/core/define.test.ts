@@ -89,7 +89,7 @@ describe('core/define', () => {
 
   it('propagates an Error thrown by the predicate unchanged', () => {
     const thrown = new Error('boom');
-    const predicate = jest.fn((): boolean => {
+    const predicate = jest.fn((_value: unknown): boolean => {
       throw thrown;
     });
     const isValid = define<unknown>(predicate);
@@ -112,7 +112,7 @@ describe('core/define', () => {
 
   it('propagates a non-Error thrown object unchanged', () => {
     const thrown = { code: 'E_CUSTOM', reason: 'boom' };
-    const predicate = jest.fn((): boolean => {
+    const predicate = jest.fn((_value: unknown): boolean => {
       throw thrown;
     });
     const isValid = define<unknown>(predicate);

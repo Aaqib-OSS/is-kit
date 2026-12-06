@@ -46,7 +46,7 @@ describe('core/predicate', () => {
   it('propagates an Error thrown by the predicate unchanged', () => {
     const thrown = new Error('boom');
     const input = { id: 1 };
-    const fn = jest.fn((): boolean => {
+    const fn = jest.fn((_value: unknown): boolean => {
       throw thrown;
     });
     const refine = predicateToRefine(fn);
@@ -69,7 +69,7 @@ describe('core/predicate', () => {
   it('propagates a non-Error thrown object unchanged', () => {
     const thrown = { code: 'E_CUSTOM', reason: 'boom' };
     const input = { id: 1 };
-    const fn = jest.fn((): boolean => {
+    const fn = jest.fn((_value: unknown): boolean => {
       throw thrown;
     });
     const refine = predicateToRefine(fn);
