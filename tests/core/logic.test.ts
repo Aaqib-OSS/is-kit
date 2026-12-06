@@ -58,6 +58,54 @@ describe('and', () => {
       )('value')
     ).toBe(false);
   });
+
+  it('propagates a throwing precondition unchanged and never invokes the condition', () => {
+    const failure = new Error('precondition failed');
+    const precondition = jest.fn((_value: unknown) => {
+      throw failure;
+    });
+    const condition = jest.fn((_value: unknown) => true);
+    const combined = and(
+      define<unknown>(precondition),
+      define<unknown>(condition)
+    );
+
+    let thrown: unknown;
+
+    try {
+      combined('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(condition).not.toHaveBeenCalled();
+  });
+
+  it('propagates a throwing condition unchanged when the precondition passes', () => {
+    const failure = { code: 'E_BROKEN' };
+    const precondition = jest.fn((_value: unknown) => true);
+    const condition = jest.fn((_value: unknown) => {
+      throw failure;
+    });
+    const combined = and(
+      define<unknown>(precondition),
+      define<unknown>(condition)
+    );
+
+    let thrown: unknown;
+
+    try {
+      combined('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(condition).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('andAll', () => {
@@ -109,6 +157,63 @@ describe('andAll', () => {
 
     expect(guard({ kind: 'call', expression: 'run' })).toBe(true);
     expect(isRunnable).toHaveBeenCalledTimes(1);
+  });
+
+  it('propagates a throwing precondition unchanged and never invokes the refinements', () => {
+    const failure = new Error('precondition failed');
+    const precondition = jest.fn((_value: unknown) => {
+      throw failure;
+    });
+    const first = jest.fn((_value: unknown) => true);
+    const last = jest.fn((_value: unknown) => true);
+    const guard = andAll(
+      define<unknown>(precondition),
+      define<unknown>(first),
+      define<unknown>(last)
+    );
+
+    let thrown: unknown;
+
+    try {
+      guard('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(last).not.toHaveBeenCalled();
+  });
+
+  it('propagates an intermediate refinement failure unchanged and skips later refinements', () => {
+    const failure = { code: 'E_BROKEN' };
+    const precondition = jest.fn((_value: unknown) => true);
+    const first = jest.fn((_value: unknown) => true);
+    const failing = jest.fn((_value: unknown) => {
+      throw failure;
+    });
+    const last = jest.fn((_value: unknown) => true);
+    const guard = andAll(
+      define<unknown>(precondition),
+      define<unknown>(first),
+      define<unknown>(failing),
+      define<unknown>(last)
+    );
+
+    let thrown: unknown;
+
+    try {
+      guard('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(failing).toHaveBeenCalledTimes(1);
+    expect(last).not.toHaveBeenCalled();
   });
 });
 
