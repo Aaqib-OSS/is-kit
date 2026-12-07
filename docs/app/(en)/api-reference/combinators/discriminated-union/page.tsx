@@ -99,7 +99,9 @@ export default function DiscriminatedUnionPage() {
             The fallback applies to <em>undeclared own</em> discriminants only.
             An own <code>string</code>, <code>number</code>, <code>symbol</code>
             , or boolean value outside the declared tuple reaches the fallback
-            factory; a missing, inherited, or non-primitive discriminant returns{' '}
+            factory. A missing or inherited discriminant, or one of an
+            unsupported type (such as <code>null</code>, <code>undefined</code>,
+            a <code>bigint</code>, or an object), returns{' '}
             <code>{'{ valid: false }'}</code> without calling it. A declared
             value whose branch guard fails is also rejected rather than
             reclassified, so a malformed <code>click</code> never becomes the
