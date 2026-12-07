@@ -160,3 +160,43 @@ describe('nonEmptyArrayOf (runtime)', () => {
     expect(isNonEmptyStringArray(values)).toBe(true);
   });
 });
+
+describe('arrayOf and nonEmptyArrayOf container checks (runtime)', () => {
+  const invalidContainers: readonly unknown[] = [
+    'ab',
+    { 0: 'a', 1: 'b', length: 2 },
+    new Set(['a']),
+    null,
+    undefined
+  ];
+
+  it('rejects invalid containers without calling the element guard', () => {
+    for (const makePredicate of [arrayOf, nonEmptyArrayOf]) {
+      for (const input of invalidContainers) {
+        const elementGuard = jest.fn(isString);
+
+        expect(makePredicate(elementGuard)(input)).toBe(false);
+        expect(elementGuard).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it('decides an empty array without calling the element guard', () => {
+    const arrayGuard = jest.fn(isString);
+    const nonEmptyGuard = jest.fn(isString);
+
+    expect(arrayOf(arrayGuard)([])).toBe(true);
+    expect(nonEmptyArrayOf(nonEmptyGuard)([])).toBe(false);
+    expect(arrayGuard).not.toHaveBeenCalled();
+    expect(nonEmptyGuard).not.toHaveBeenCalled();
+  });
+
+  it('calls the element guard for each element of a valid array', () => {
+    for (const makePredicate of [arrayOf, nonEmptyArrayOf]) {
+      const elementGuard = jest.fn(isString);
+
+      expect(makePredicate(elementGuard)(['a', 'b'])).toBe(true);
+      expect(elementGuard).toHaveBeenCalledTimes(2);
+    }
+  });
+});

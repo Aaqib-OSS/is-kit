@@ -74,3 +74,36 @@ describe('setOf (runtime)', () => {
     expect(guard).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('setOf container checks (runtime)', () => {
+  const invalidContainers: readonly unknown[] = [
+    ['a', 'b'],
+    { [Symbol.toStringTag]: 'Set', size: 1 },
+    new Map([['a', 1]]),
+    null,
+    undefined
+  ];
+
+  it('rejects invalid containers without calling the value guard', () => {
+    for (const input of invalidContainers) {
+      const valueGuard = jest.fn(isString);
+
+      expect(setOf(valueGuard)(input)).toBe(false);
+      expect(valueGuard).not.toHaveBeenCalled();
+    }
+  });
+
+  it('accepts an empty set without calling the value guard', () => {
+    const valueGuard = jest.fn(isString);
+
+    expect(setOf(valueGuard)(new Set())).toBe(true);
+    expect(valueGuard).not.toHaveBeenCalled();
+  });
+
+  it('calls the value guard for each value of a valid set', () => {
+    const valueGuard = jest.fn(isString);
+
+    expect(setOf(valueGuard)(new Set(['a', 'b']))).toBe(true);
+    expect(valueGuard).toHaveBeenCalledTimes(2);
+  });
+});
