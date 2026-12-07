@@ -138,7 +138,7 @@ describe('safeParseWith', () => {
     const calls: unknown[] = [];
     const guard = (value: unknown): value is WithId => {
       calls.push(value);
-      return isObject(value) && typeof value.id === 'string';
+      return isObject(value) && isString(value.id);
     };
     return { calls, guard };
   };
