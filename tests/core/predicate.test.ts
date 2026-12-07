@@ -42,4 +42,50 @@ describe('core/predicate', () => {
     expect(isPositive).toHaveBeenCalledTimes(2);
     expect(isPositive).toHaveBeenLastCalledWith(1);
   });
+
+  it('propagates an Error thrown by the predicate unchanged', () => {
+    const thrown = new Error('boom');
+    const input = { id: 1 };
+    const fn = jest.fn((_value: unknown): boolean => {
+      throw thrown;
+    });
+    const refine = predicateToRefine(fn);
+
+    let caught: unknown;
+    let didThrow = false;
+    try {
+      refine(input);
+    } catch (error) {
+      didThrow = true;
+      caught = error;
+    }
+
+    expect(didThrow).toBe(true);
+    expect(caught).toBe(thrown);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]?.[0]).toBe(input);
+  });
+
+  it('propagates a non-Error thrown object unchanged', () => {
+    const thrown = { code: 'E_CUSTOM', reason: 'boom' };
+    const input = { id: 1 };
+    const fn = jest.fn((_value: unknown): boolean => {
+      throw thrown;
+    });
+    const refine = predicateToRefine(fn);
+
+    let caught: unknown;
+    let didThrow = false;
+    try {
+      refine(input);
+    } catch (error) {
+      didThrow = true;
+      caught = error;
+    }
+
+    expect(didThrow).toBe(true);
+    expect(caught).toBe(thrown);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]?.[0]).toBe(input);
+  });
 });

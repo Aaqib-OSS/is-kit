@@ -86,4 +86,50 @@ describe('core/define', () => {
       expect(typeof result).toBe('boolean');
     }
   });
+
+  it('propagates an Error thrown by the predicate unchanged', () => {
+    const thrown = new Error('boom');
+    const predicate = jest.fn((_value: unknown): boolean => {
+      throw thrown;
+    });
+    const isValid = define<unknown>(predicate);
+    const input = { id: 1 };
+
+    let caught: unknown;
+    let didThrow = false;
+    try {
+      isValid(input);
+    } catch (error) {
+      didThrow = true;
+      caught = error;
+    }
+
+    expect(didThrow).toBe(true);
+    expect(caught).toBe(thrown);
+    expect(predicate).toHaveBeenCalledTimes(1);
+    expect(predicate.mock.calls[0]?.[0]).toBe(input);
+  });
+
+  it('propagates a non-Error thrown object unchanged', () => {
+    const thrown = { code: 'E_CUSTOM', reason: 'boom' };
+    const predicate = jest.fn((_value: unknown): boolean => {
+      throw thrown;
+    });
+    const isValid = define<unknown>(predicate);
+    const input = { id: 1 };
+
+    let caught: unknown;
+    let didThrow = false;
+    try {
+      isValid(input);
+    } catch (error) {
+      didThrow = true;
+      caught = error;
+    }
+
+    expect(didThrow).toBe(true);
+    expect(caught).toBe(thrown);
+    expect(predicate).toHaveBeenCalledTimes(1);
+    expect(predicate.mock.calls[0]?.[0]).toBe(input);
+  });
 });
