@@ -43,6 +43,11 @@ export function safeParseWith(fn: (value: unknown) => boolean) {
 /**
  * Decodes JSON text and validates the decoded value without coercion.
  *
+ * Uses native `JSON.parse`, so numbers are decoded to IEEE 754 `number` values
+ * before `guard` runs. Integers outside `Number.MIN_SAFE_INTEGER`..`Number.MAX_SAFE_INTEGER`
+ * can lose precision during decoding; encode large IDs or exact monetary values
+ * as JSON strings when exact precision is required.
+ *
  * @param input JSON text to decode.
  * @param guard Guard used to validate the decoded `unknown` value.
  * @returns The decoded value when valid; `{ valid: false }` for invalid JSON or a guard mismatch.
