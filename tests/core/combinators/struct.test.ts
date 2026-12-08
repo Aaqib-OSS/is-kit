@@ -437,6 +437,12 @@ describe('struct', () => {
   });
 
   describe.each([false, true])('optional ownership with exact=%s', (exact) => {
+    it('rejects the original inherited toString reproduction', () => {
+      expect(struct({ toString: optionalKey(isString) }, { exact })({})).toBe(
+        false
+      );
+    });
+
     it.each([
       'toString',
       'constructor',

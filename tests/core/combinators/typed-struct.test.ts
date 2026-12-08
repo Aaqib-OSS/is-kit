@@ -49,7 +49,8 @@ describe('typedStruct', () => {
   it.each([false, true])(
     'rejects inherited optional values with exact=%s',
     (exact) => {
-      const field = jest.fn((value: unknown) => typeof value === 'function');
+      const knownMethod = () => 'ok';
+      const field = jest.fn((value: unknown) => value === knownMethod);
       const guard = typedStruct<{ toString?: () => string }>()(
         {
           toString: optionalKey((value: unknown): value is () => string =>
@@ -60,7 +61,8 @@ describe('typedStruct', () => {
       );
       expect(guard({})).toBe(false);
       expect(field).not.toHaveBeenCalled();
-      expect(guard({ toString: () => 'ok' })).toBe(true);
+      expect(guard({ toString: knownMethod })).toBe(true);
+      expect(guard({ toString: () => 'other' })).toBe(false);
       expect(guard({ toString: 1 })).toBe(false);
       expect(guard(Object.create(null))).toBe(true);
     }
