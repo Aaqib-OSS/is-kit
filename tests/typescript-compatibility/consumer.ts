@@ -9,6 +9,8 @@ import {
   isTypedArray,
   narrowKeyTo,
   oneOf,
+  optionalKey,
+  struct,
   refineDefinedKey,
   refineIndex,
   refineKey,
@@ -190,3 +192,15 @@ refineIndex(unionIndex, ts.isIdentifier);
 refineIndex(-1, ts.isIdentifier);
 // @ts-expect-error: Fractional numbers are not array indices.
 refineIndex(0.5, ts.isIdentifier);
+
+// it: preserves optional prototype-associated fields in published declarations
+const prototypeStruct = struct({
+  toString: optionalKey(isString),
+  valueOf: optionalKey(isString)
+});
+declare const prototypeInput: unknown;
+if (prototypeStruct(prototypeInput)) {
+  const value: string | undefined = prototypeInput.toString;
+  prototypeInput.toString?.toUpperCase();
+  void value;
+}

@@ -212,3 +212,17 @@ typedStruct<User>()({
   // @ts-expect-error: typedStruct must reject fields outside the target type.
   active: isBoolean
 });
+
+// it: exposes the existing optional-key detection limitation for Object members
+// TypeScript does not consider {} assignable to Pick<{ toString?: string }, 'toString'>
+// because its inherited toString method conflicts with string.
+declare const prototypeRequiredKey: RequiredObjectKeys<{ toString?: string }>;
+expectType<'toString'>(prototypeRequiredKey);
+
+// it: preserves optional Object-compatible method fields
+const optionalMethod = typedStruct<{ toString?: () => string }>()({
+  toString: optionalKey(
+    (value: unknown): value is () => string => typeof value === 'function'
+  )
+});
+expectType<Predicate<Readonly<{ toString?: () => string }>>>(optionalMethod);
