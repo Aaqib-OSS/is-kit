@@ -131,6 +131,71 @@ describe('safeParseWith', () => {
 
     expect(captureThrown(() => parseThrowing('value'))).toBe(error);
   });
+
+  type WithId = { id: string };
+
+  const trackedHasId = () => {
+    const calls: unknown[] = [];
+    const guard = (value: unknown): value is WithId => {
+      calls.push(value);
+      return isObject(value) && isString(value.id);
+    };
+    return { calls, guard };
+  };
+
+  it('does not call the guard when the parser is created', () => {
+    const { calls, guard } = trackedHasId();
+
+    safeParseWith(guard);
+
+    expect(calls).toHaveLength(0);
+  });
+
+  it('calls the guard once per parse with the original input reference', () => {
+    const { calls, guard } = trackedHasId();
+    const parseWithId = safeParseWith(guard);
+    const accepted = { id: '1' };
+    const rejected = { id: 1 };
+
+    parseWithId(accepted);
+    parseWithId(rejected);
+    parseWithId(accepted);
+
+    expect(calls).toHaveLength(3);
+    expect(calls[0]).toBe(accepted);
+    expect(calls[1]).toBe(rejected);
+    expect(calls[2]).toBe(accepted);
+  });
+
+  it('returns the original object when valid and only valid=false when not', () => {
+    const { guard } = trackedHasId();
+    const parseWithId = safeParseWith(guard);
+    const accepted = { id: '1' };
+    const rejected = { id: 1 };
+
+    const first = parseWithId(accepted);
+    const second = parseWithId(accepted);
+
+    expect(first).toEqual({ valid: true, value: accepted });
+    expect(first.valid ? first.value : undefined).toBe(accepted);
+    expect(second.valid ? second.value : undefined).toBe(accepted);
+    expect(accepted).toEqual({ id: '1' });
+    expect(parseWithId(rejected)).toStrictEqual({ valid: false });
+  });
+
+  it('propagates a non-Error value thrown by the wrapped guard', () => {
+    const thrownValue = { reason: 'not an Error' };
+    const input = { id: '1' };
+    const calls: unknown[] = [];
+    const parseThrowing = safeParseWith((value: unknown): value is WithId => {
+      calls.push(value);
+      throw thrownValue;
+    });
+
+    expect(captureThrown(() => parseThrowing(input))).toBe(thrownValue);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(input);
+  });
 });
 
 describe('safeJsonParse', () => {
