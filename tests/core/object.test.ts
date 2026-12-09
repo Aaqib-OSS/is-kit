@@ -150,6 +150,22 @@ describe('core/object guards', () => {
     expect(isIterable([1, 2, 3])).toBe(true);
     expect(isIterable(iterableFunction)).toBe(true);
     expect(isIterable({})).toBe(false);
+    expect(isIterable('hello')).toBe(true);
+    expect(isIterable('')).toBe(true);
+    expect(isIterable(new String('hi'))).toBe(true);
+    expect(isIterable(42)).toBe(false);
+    expect(isIterable(null)).toBe(false);
+    expect(isIterable(undefined)).toBe(false);
+
+    let iteratorCalls = 0;
+    const lazyIterable = {
+      [Symbol.iterator]: () => {
+        iteratorCalls += 1;
+        return [][Symbol.iterator]();
+      }
+    };
+    expect(isIterable(lazyIterable)).toBe(true);
+    expect(iteratorCalls).toBe(0);
 
     async function* gen() {
       yield 1;

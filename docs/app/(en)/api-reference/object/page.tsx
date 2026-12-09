@@ -57,6 +57,9 @@ isRegExp(/abc/); // true
 isPromiseLike(Promise.resolve()); // true
 isPromiseLike({ then() {} }); // true
 isIterable(new Set([1, 2, 3])); // true
+isIterable('hello'); // true (primitive strings are iterable)
+// Only checks for a callable Symbol.iterator; it is never invoked.
+isIterable({ [Symbol.iterator]: () => 42 }); // true, but spreading it throws
 const asyncGen = (async function* () { yield 1; })();
 isAsyncIterable(asyncGen); // true
 
@@ -99,6 +102,17 @@ export default function ObjectPage() {
             other JavaScript realms. It rejects objects with custom prototypes,
             such as class instances or objects inheriting from a custom{' '}
             <code>null</code>-prototype parent.
+          </Paragraph>
+          <Paragraph>
+            <code className='mr-1'>isIterable</code> and{' '}
+            <code>isAsyncIterable</code> only check that{' '}
+            <code>Symbol.iterator</code> or <code>Symbol.asyncIterator</code> is
+            a callable method. They never invoke it, so passing the guard does
+            not guarantee that the method returns a valid iterator or that
+            iteration will succeed. <code className='mr-1'>isIterable</code>
+            also accepts primitive strings, such as <code>'hello'</code>,
+            because strings implement the iterable protocol; v1.17.1 and earlier
+            returned <code>false</code> for them.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />

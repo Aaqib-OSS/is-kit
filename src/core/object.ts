@@ -1,4 +1,5 @@
 import { define } from './define';
+import { isString } from './primitive';
 import type { Guard } from '@/types';
 import { getTag, OBJECT_TAG_ERROR } from '@/utils/object-tags';
 import { isObjectPrototype } from '@/utils/object-prototype';
@@ -189,14 +190,31 @@ export const isPromiseLike = define<PromiseLike<unknown>>((value) =>
 /**
  * Checks whether a value implements the `Iterable` protocol.
  *
+ * Accepts primitive strings and objects or functions whose `Symbol.iterator`
+ * property is callable. Primitive strings are accepted because they implement
+ * the iterable protocol through `String.prototype[Symbol.iterator]`.
+ *
+ * Only checks that the iterator method is callable; the method is never
+ * invoked, so this does not guarantee that it returns a valid iterator or
+ * that iteration will succeed.
+ *
  * @returns Predicate narrowing to `Iterable<unknown>`.
  */
 export const isIterable = define<Iterable<unknown>>((value) =>
-  isFunction(readObjectProperty(value, Symbol.iterator))
+  isFunction(
+    // WHY: Primitive strings are iterable but are not objects, so read their
+    // iterator method directly instead of through the object-only helper.
+    isString(value)
+      ? value[Symbol.iterator]
+      : readObjectProperty(value, Symbol.iterator)
+  )
 );
 
 /**
  * Checks whether a value implements the `AsyncIterable` protocol.
+ *
+ * Only checks that `Symbol.asyncIterator` is callable; the method is never
+ * invoked, so this does not guarantee that it returns a valid async iterator.
  *
  * @returns Predicate narrowing to `AsyncIterable<unknown>`.
  */
