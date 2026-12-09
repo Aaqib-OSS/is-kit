@@ -46,4 +46,25 @@ describe('typedStruct', () => {
     expect(guard(hiddenId)).toBe(true);
     expect(guard(Object.assign(hiddenId, { extra: true }))).toBe(false);
   });
+  it.each([false, true])(
+    'rejects inherited optional values with exact=%s',
+    (exact) => {
+      const knownMethod = () => 'ok';
+      const field = jest.fn((value: unknown) => value === knownMethod);
+      const guard = typedStruct<{ toString?: () => string }>()(
+        {
+          toString: optionalKey((value: unknown): value is () => string =>
+            field(value)
+          )
+        },
+        { exact }
+      );
+      expect(guard({})).toBe(false);
+      expect(field).not.toHaveBeenCalled();
+      expect(guard({ toString: knownMethod })).toBe(true);
+      expect(guard({ toString: () => 'other' })).toBe(false);
+      expect(guard({ toString: 1 })).toBe(false);
+      expect(guard(Object.create(null))).toBe(true);
+    }
+  );
 });

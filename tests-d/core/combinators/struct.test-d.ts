@@ -93,3 +93,28 @@ if (userWithOptionalUndefinedNickname(optionalUndefinedCandidate)) {
   );
   expectType<string | undefined>(optionalUndefinedCandidate.nickname);
 }
+
+// it: preserves readonly optional prototype-associated field types
+const prototypeFields = struct({
+  toString: optionalKey(isString),
+  constructor: optionalKey(isString),
+  valueOf: optionalKey(isString),
+  hasOwnProperty: optionalKey(isString),
+  ['__proto__']: optionalKey(isString)
+});
+expectType<
+  Predicate<
+    Readonly<{
+      toString?: string;
+      constructor?: string;
+      valueOf?: string;
+      hasOwnProperty?: string;
+      __proto__?: string;
+    }>
+  >
+>(prototypeFields);
+declare let prototypeCandidate: unknown;
+if (prototypeFields(prototypeCandidate)) {
+  expectType<string | undefined>(prototypeCandidate.toString);
+  prototypeCandidate.toString?.toUpperCase();
+}

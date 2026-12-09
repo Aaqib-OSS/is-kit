@@ -436,6 +436,122 @@ describe('struct', () => {
     expect(guard({ id: 'abc', nickname: 123 })).toBe(false);
   });
 
+  describe.each([false, true])('optional ownership with exact=%s', (exact) => {
+    it('rejects the original inherited toString reproduction', () => {
+      expect(struct({ toString: optionalKey(isString) }, { exact })({})).toBe(
+        false
+      );
+    });
+
+    it.each([
+      'toString',
+      'constructor',
+      'valueOf',
+      'hasOwnProperty',
+      '__proto__'
+    ])(
+      'rejects inherited %s without calling its guard, even when it would accept',
+      (key) => {
+        const field = jest.fn((_value: unknown): _value is unknown => true);
+        const guard = struct(
+          {
+            [key]: optionalKey((value: unknown): value is unknown =>
+              field(value)
+            )
+          },
+          { exact }
+        );
+        expect(guard({})).toBe(false);
+        expect(field).not.toHaveBeenCalled();
+      }
+    );
+
+    it('validates own fields and accepts only genuinely absent fields', () => {
+      const field = jest.fn(isString);
+      const guard = struct(
+        {
+          toString: optionalKey((value: unknown): value is string =>
+            field(value)
+          )
+        },
+        { exact }
+      );
+      const absent = Object.create(null);
+      const hidden = Object.defineProperty({}, 'toString', { value: 'ok' });
+      const input = { toString: 'ok' };
+      const before = Object.getOwnPropertyDescriptors(input);
+      expect(guard(absent)).toBe(true);
+      expect(field).not.toHaveBeenCalled();
+      expect(guard(input)).toBe(true);
+      expect(Object.getOwnPropertyDescriptors(input)).toEqual(before);
+      expect(guard(hidden)).toBe(true);
+      expect(guard({ toString: 1 })).toBe(false);
+      expect(guard({ toString: undefined })).toBe(false);
+      expect(
+        struct(
+          { toString: optionalKey(optional(isString)) },
+          { exact }
+        )({ toString: undefined })
+      ).toBe(true);
+    });
+
+    it('rejects cross-realm inherited getters without reading them', () => {
+      const input = runInNewContext(`
+        Object.defineProperty(Object.prototype, 'inheritedField', {
+          get() { throw new Error('inherited getter read'); }
+        });
+        ({})
+      `);
+      const field = jest.fn(isString);
+      const guard = struct(
+        {
+          inheritedField: optionalKey((value: unknown): value is string =>
+            field(value)
+          )
+        },
+        { exact }
+      );
+      expect(guard(input)).toBe(false);
+      expect(field).not.toHaveBeenCalled();
+      expect(guard(runInNewContext('Object.create(null)'))).toBe(true);
+      expect(guard(runInNewContext('({ inheritedField: "ok" })'))).toBe(true);
+    });
+
+    it('keeps own-property and exact extra-key semantics', () => {
+      const guard = struct(
+        { required: isString, absent: optionalKey(isString) },
+        { exact }
+      );
+      expect(guard({ required: 'ok' })).toBe(true);
+      expect(guard(Object.create({ required: 'ok' }))).toBe(false);
+      expect(guard({ required: 'ok', extra: 1 })).toBe(!exact);
+      expect(
+        guard(Object.defineProperty({ required: 'ok' }, 'extra', { value: 1 }))
+      ).toBe(true);
+      expect(
+        guard(Object.assign({ required: 'ok' }, { [Symbol('extra')]: 1 }))
+      ).toBe(true);
+      expect(
+        guard(Object.assign(Object.create({ other: 1 }), { required: 'ok' }))
+      ).toBe(false);
+    });
+
+    it('propagates proxy has-trap errors and preserves short-circuiting', () => {
+      const has = jest.fn(() => {
+        throw new Error('has trap');
+      });
+      const guard = struct(
+        { required: isString, missing: optionalKey(isString) },
+        { exact }
+      );
+      expect(guard(new Proxy({ required: 1 }, { has }))).toBe(false);
+      expect(has).not.toHaveBeenCalled();
+      expect(() => guard(new Proxy({ required: 'ok' }, { has }))).toThrow(
+        'has trap'
+      );
+    });
+  });
+
   describe.each([false, true])('field traversal with exact=%s', (exact) => {
     it.each([
       [undefined, ['first', 'middle', 'last', 'optionalFirst', 'optionalLast']],
@@ -509,7 +625,7 @@ describe('struct', () => {
       expect(inheritedGuard).not.toHaveBeenCalled();
     });
 
-    it('skips absent and inherited optional fields, but validates hidden own fields', () => {
+    it('skips absent fields and validates hidden own fields on plain objects', () => {
       const inheritedValue = jest.fn(() => 'invalid');
       const optionalGuard = jest.fn(isNumber);
       const prototype = Object.defineProperty(Object.create(null), 'optional', {

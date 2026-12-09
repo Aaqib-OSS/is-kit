@@ -100,12 +100,13 @@ const hasValidOptionalKeys = (
   obj: Record<string, unknown>,
   entries: readonly SchemaEntry[]
 ): boolean => {
-  // WHY: Optional keys are validated only when present. Missing keys stay valid
-  // without forcing callers to encode `undefined` into the value guard.
   for (const entry of entries) {
     const key = entry[0];
     const guard = entry[1];
-    if (hasOwnPropertyKey(obj, key) && !guard(obj[key])) return false;
+    if (hasOwnPropertyKey(obj, key)) {
+      if (!guard(obj[key])) return false;
+      // WHY: An inherited value remains accessible and cannot be treated as missing.
+    } else if (key in obj) return false;
   }
 
   return true;
@@ -134,8 +135,8 @@ const hasOnlyRequiredKeys = (
 /**
  * Marks a struct schema field as optional at the key level.
  *
- * When used inside `struct`, the property may be absent. If the property exists,
- * its value must satisfy the wrapped guard.
+ * In `struct` and `typedStruct`, the property may be genuinely absent; an own
+ * property must satisfy the guard, and an inherited-only property is rejected.
  *
  * @param guard Guard used to validate the property value when the key exists.
  * @returns Schema field marker understood by `struct`.
@@ -151,6 +152,8 @@ export function optionalKey<G extends Predicate<unknown>>(
  * keys. Numeric schema keys are normalized to strings by JavaScript; symbol,
  * non-enumerable, and inherited fields are not supported. Keys are required unless
  * wrapped with `optionalKey`; optionally rejects extra keys when `exact: true`.
+ * Optional keys may be absent, but inherited-only values are rejected and own
+ * values must pass their guards. `typedStruct` uses the same ownership rules.
  *
  * @param schema Record of string- or numeric-keyed property guards.
  * @param options When `{ exact: true }`, disallows own enumerable string-key

@@ -146,6 +146,13 @@ export default function StructPage() {
             <code>{'struct({ id: isNumber, tag: ... })'}</code>.
           </Paragraph>
         </Stack>
+        <Paragraph>
+          An optional key may be genuinely absent. A present own property must
+          pass its guard; an inherited-only property matching an optional field
+          is rejected without reading its value. This also applies to{' '}
+          <code>typedStruct</code> and exact mode. Previously accepted inputs
+          with unvalidated inherited optional values are now rejected.
+        </Paragraph>
         <GuideTable
           columns={[
             'Field schema',

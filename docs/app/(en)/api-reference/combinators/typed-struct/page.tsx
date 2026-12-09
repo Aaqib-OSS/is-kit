@@ -81,6 +81,13 @@ export default function TypedStructPage() {
             schema generator.
           </Paragraph>
           <Paragraph>
+            As with <code>struct</code>, optional keys may be genuinely absent;
+            present own values must pass their guards, while inherited-only
+            values are rejected. This applies in exact mode too. Inputs that
+            previously passed with unvalidated inherited optional values are now
+            rejected.
+          </Paragraph>
+          <Paragraph>
             Drift detection is limited to string-keyed properties. Numeric and
             symbol properties are excluded from <code>TypedStructShape</code>{' '}
             and cannot be declared or validated by the resulting guard.

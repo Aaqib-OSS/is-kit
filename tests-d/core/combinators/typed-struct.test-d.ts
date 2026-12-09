@@ -212,3 +212,12 @@ typedStruct<User>()({
   // @ts-expect-error: typedStruct must reject fields outside the target type.
   active: isBoolean
 });
+
+// it: preserves optional Object-compatible method fields
+const knownMethod = () => 'ok';
+const optionalMethod = typedStruct<{ toString?: () => string }>()({
+  toString: optionalKey(
+    (value: unknown): value is () => string => value === knownMethod
+  )
+});
+expectType<Predicate<Readonly<{ toString?: () => string }>>>(optionalMethod);
