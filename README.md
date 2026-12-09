@@ -643,6 +643,16 @@ if (result.valid) {
 coercion and does not depend on a transport or schema format such as HTTP or
 OpenAPI.
 
+Because `safeJsonParse` delegates decoding to native `JSON.parse` before
+evaluating the guard, numeric literals are already converted to IEEE 754
+`number` values by the time `guard` runs (for example, `'9007199254740993'`
+decodes to `9007199254740992`, which still passes `isNumber`, though it fails
+`isSafeInteger` because it exceeds `Number.MAX_SAFE_INTEGER`). `isSafeInteger`
+also only validates the decoded value—for instance, `'1.0000000000000001'`
+decodes to `1`, which passes `isSafeInteger` despite the loss of precision.
+Represent large integers, IDs, or exact monetary amounts as JSON strings
+(`isString`) if exact precision is required.
+
 ### 11. Validate an exhaustive discriminated union
 
 Use `discriminatedUnion<T>()` with `typedStruct` to keep both the branch

@@ -85,6 +85,15 @@ export default function ParsePage() {
             {'{ valid: false }'}; it propagates to the caller. Wrap the call in
             your own try/catch only if your guard can throw.
           </Paragraph>
+          <Paragraph>
+            Because decoding uses native <code>JSON.parse</code> before the
+            guard runs, numeric literals are converted to IEEE 754{' '}
+            <code>number</code> values first. Integers outside{' '}
+            <code>Number.MIN_SAFE_INTEGER</code>..
+            <code>Number.MAX_SAFE_INTEGER</code> can lose precision before any
+            guard (including <code>isSafeInteger</code>) can inspect them; use
+            JSON strings for large IDs or exact monetary values.
+          </Paragraph>
         </Stack>
         <CodeBlock code={errorBoundarySample} language='ts' />
       </Stack>

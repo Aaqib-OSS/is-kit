@@ -1,7 +1,7 @@
 import { safeJsonParse, safeParse, safeParseWith } from '@/core/parse';
 import type { Refine } from '@/types';
 import { isObject } from '@/core/object';
-import { isString } from '@/core/primitive';
+import { isNumber, isSafeInteger, isString } from '@/core/primitive';
 import { typedStruct } from '@/core/combinators/typed-struct';
 
 const NO_THROW = Symbol('no-throw');
@@ -226,6 +226,20 @@ describe('safeJsonParse', () => {
 
   it('does not coerce decoded values', () => {
     expect(safeJsonParse('1', isString)).toEqual({ valid: false });
+  });
+
+  it('decodes numbers with native JSON.parse precision before running the guard', () => {
+    expect(safeJsonParse('9007199254740993', isNumber)).toEqual({
+      valid: true,
+      value: 9007199254740992
+    });
+    expect(safeJsonParse('9007199254740993', isSafeInteger)).toEqual({
+      valid: false
+    });
+    expect(safeJsonParse('1.0000000000000001', isSafeInteger)).toEqual({
+      valid: true,
+      value: 1
+    });
   });
 
   it('propagates an Error thrown by the guard', () => {
