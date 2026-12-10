@@ -48,10 +48,10 @@ isPair(null); // false
 isPair(['x']); // false
 isPair(['x', 1, 'extra']); // false
 
-// Sparse array: hole reads as undefined
+// Sparse array with no inherited value: hole reads as undefined
 isPair([, 1]); // false (hole becomes undefined, isString(undefined) fails)
 
-// Hole accepted when guard accepts undefined
+// Hole with no inherited value accepted when guard accepts undefined
 tupleOf(isUndefined, isNumber)([, 1]); // true
 
 // Empty tuple accepts only empty array
