@@ -400,4 +400,14 @@ describe('core/object guards', () => {
     expect(isAnimal(new Dog())).toBe(true);
     expect(isAnimal({})).toBe(false);
   });
+
+  it('creates a guard from a constructor with typed parameters', () => {
+    class User {
+      constructor(public name: string) {}
+    }
+
+    const isUser = isInstanceOf(User);
+    expect(isUser(new User('Alice'))).toBe(true);
+    expect(isUser({})).toBe(false);
+  });
 });
