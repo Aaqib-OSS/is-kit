@@ -1,6 +1,14 @@
 import { arrayOf, nonEmptyArrayOf, oneOf } from '@/core/combinators';
 import { isString, isNumber, isUndefined } from '@/core/primitive';
 
+const withInheritedElement = (value: unknown): unknown[] => {
+  const prototype = Object.create(Array.prototype) as unknown[];
+  Object.defineProperty(prototype, '0', { value });
+  const input = new Array<unknown>(1);
+  Object.setPrototypeOf(input, prototype);
+  return input;
+};
+
 describe('arrayOf (runtime)', () => {
   const isStringArray = arrayOf(isString);
   const isNumberArray = arrayOf(isNumber);
@@ -60,6 +68,11 @@ describe('arrayOf (runtime)', () => {
     values[2] = 1;
 
     expect(isStringOrUndefinedArray(values)).toBe(false);
+  });
+
+  it('validates an inherited element at a sparse index through indexed access', () => {
+    expect(isStringArray(withInheritedElement('inherited'))).toBe(true);
+    expect(isStringArray(withInheritedElement(1))).toBe(false);
   });
 
   it('supports nested arrays (arrayOf(arrayOf(isString)))', () => {
@@ -141,6 +154,13 @@ describe('nonEmptyArrayOf (runtime)', () => {
     expect(isNonEmptyStringOrUndefinedArray(values)).toBe(false);
   });
 
+  it('validates an inherited element at a sparse index through indexed access', () => {
+    expect(isNonEmptyStringArray(withInheritedElement('inherited'))).toBe(
+      true
+    );
+    expect(isNonEmptyStringArray(withInheritedElement(1))).toBe(false);
+  });
+
   it('rejects non-array inputs', () => {
     expect(isNonEmptyStringArray('not array' as unknown)).toBe(false);
     expect(isNonEmptyStringArray({ 0: 'a', length: 1 } as unknown)).toBe(false);
@@ -158,5 +178,45 @@ describe('nonEmptyArrayOf (runtime)', () => {
 
     expect(() => isNonEmptyStringArray(values)).not.toThrow();
     expect(isNonEmptyStringArray(values)).toBe(true);
+  });
+});
+
+describe('arrayOf and nonEmptyArrayOf container checks (runtime)', () => {
+  const invalidContainers: readonly unknown[] = [
+    'ab',
+    { 0: 'a', 1: 'b', length: 2 },
+    new Set(['a']),
+    null,
+    undefined
+  ];
+
+  it('rejects invalid containers without calling the element guard', () => {
+    for (const makePredicate of [arrayOf, nonEmptyArrayOf]) {
+      for (const input of invalidContainers) {
+        const elementGuard = jest.fn(isString);
+
+        expect(makePredicate(elementGuard)(input)).toBe(false);
+        expect(elementGuard).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it('decides an empty array without calling the element guard', () => {
+    const arrayGuard = jest.fn(isString);
+    const nonEmptyGuard = jest.fn(isString);
+
+    expect(arrayOf(arrayGuard)([])).toBe(true);
+    expect(nonEmptyArrayOf(nonEmptyGuard)([])).toBe(false);
+    expect(arrayGuard).not.toHaveBeenCalled();
+    expect(nonEmptyGuard).not.toHaveBeenCalled();
+  });
+
+  it('calls the element guard for each element of a valid array', () => {
+    for (const makePredicate of [arrayOf, nonEmptyArrayOf]) {
+      const elementGuard = jest.fn(isString);
+
+      expect(makePredicate(elementGuard)(['a', 'b'])).toBe(true);
+      expect(elementGuard).toHaveBeenCalledTimes(2);
+    }
   });
 });

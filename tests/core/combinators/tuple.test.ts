@@ -58,6 +58,22 @@ describe('tupleOf', () => {
   });
 
   it.each([
+    ['valid', 'inherited', true],
+    ['invalid', 1, false]
+  ])(
+    'validates an inherited %s element at a sparse index',
+    (_label, value, expected) => {
+      const prototype = Object.create(Array.prototype) as unknown[];
+      Object.defineProperty(prototype, '0', { value });
+      const input = new Array<unknown>(1);
+      Object.setPrototypeOf(input, prototype);
+
+      expect(Object.hasOwn(input, 0)).toBe(false);
+      expect(tupleOf(isString)(input)).toBe(expected);
+    }
+  );
+
+  it.each([
     { input: [] },
     { input: ['hello'] },
     { input: ['hello', 42, true] }
