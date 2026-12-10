@@ -180,6 +180,31 @@ describe('core/object guards', () => {
     expect(isAsyncIterable([])).toBe(false);
   });
 
+  it('checks iterator methods shallowly without invoking them', () => {
+    expect(isIterable({ [Symbol.iterator]: 42 })).toBe(false);
+    expect(isAsyncIterable({ [Symbol.asyncIterator]: 'x' })).toBe(false);
+
+    let iteratorCalls = 0;
+    const invalidIterable = {
+      [Symbol.iterator]: () => {
+        iteratorCalls += 1;
+        return 42;
+      }
+    };
+    let asyncIteratorCalls = 0;
+    const invalidAsyncIterable = {
+      [Symbol.asyncIterator]: () => {
+        asyncIteratorCalls += 1;
+        return 42;
+      }
+    };
+
+    expect(isIterable(invalidIterable)).toBe(true);
+    expect(iteratorCalls).toBe(0);
+    expect(isAsyncIterable(invalidAsyncIterable)).toBe(true);
+    expect(asyncIteratorCalls).toBe(0);
+  });
+
   it('handles typed arrays and buffers', () => {
     const typedArrays: readonly ArrayBufferView[] = [
       new Int8Array(2),

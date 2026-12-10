@@ -1,5 +1,4 @@
 import { define } from './define';
-import { isString } from './primitive';
 import type { Guard } from '@/types';
 import { getTag, OBJECT_TAG_ERROR } from '@/utils/object-tags';
 import { isObjectPrototype } from '@/utils/object-prototype';
@@ -204,7 +203,8 @@ export const isIterable = define<Iterable<unknown>>((value) =>
   isFunction(
     // WHY: Primitive strings are iterable but are not objects, so read their
     // iterator method directly instead of through the object-only helper.
-    isString(value)
+    // Uses `typeof` rather than `isString` to avoid a circular import.
+    typeof value === 'string'
       ? value[Symbol.iterator]
       : readObjectProperty(value, Symbol.iterator)
   )
