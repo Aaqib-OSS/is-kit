@@ -289,7 +289,7 @@ export const isFile = defineOptionalInstanceGuard<File>(
  * @returns Predicate narrowing to `InstanceType<C>`.
  */
 export const isInstanceOf = <
-  C extends abstract new (...args: unknown[]) => unknown
+  C extends abstract new (...args: never[]) => unknown
 >(
   constructor: C
 ): Guard<InstanceType<C>> =>
