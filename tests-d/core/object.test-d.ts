@@ -49,6 +49,17 @@ expectType<Predicate<Blob>>(isBlob);
 expectType<Predicate<File>>(isFile);
 
 // =============================================
+// describe: isIterable narrowing (types)
+// =============================================
+// it: keeps primitive strings in the positive branch and excludes them from the negative branch
+const stringOrNumber = 'hello' as string | number;
+if (isIterable(stringOrNumber)) {
+  expectType<string>(stringOrNumber);
+} else {
+  expectType<number>(stringOrNumber);
+}
+
+// =============================================
 // describe: isInstanceOf (types)
 // =============================================
 abstract class Animal {

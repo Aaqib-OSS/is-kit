@@ -150,6 +150,22 @@ describe('core/object guards', () => {
     expect(isIterable([1, 2, 3])).toBe(true);
     expect(isIterable(iterableFunction)).toBe(true);
     expect(isIterable({})).toBe(false);
+    expect(isIterable('hello')).toBe(true);
+    expect(isIterable('')).toBe(true);
+    expect(isIterable(new String('hi'))).toBe(true);
+    expect(isIterable(42)).toBe(false);
+    expect(isIterable(null)).toBe(false);
+    expect(isIterable(undefined)).toBe(false);
+
+    let iteratorCalls = 0;
+    const lazyIterable = {
+      [Symbol.iterator]: () => {
+        iteratorCalls += 1;
+        return [][Symbol.iterator]();
+      }
+    };
+    expect(isIterable(lazyIterable)).toBe(true);
+    expect(iteratorCalls).toBe(0);
 
     async function* gen() {
       yield 1;
@@ -162,6 +178,31 @@ describe('core/object guards', () => {
     expect(isAsyncIterable(gen())).toBe(true);
     expect(isAsyncIterable(asyncIterableFunction)).toBe(true);
     expect(isAsyncIterable([])).toBe(false);
+  });
+
+  it('checks iterator methods shallowly without invoking them', () => {
+    expect(isIterable({ [Symbol.iterator]: 42 })).toBe(false);
+    expect(isAsyncIterable({ [Symbol.asyncIterator]: 'x' })).toBe(false);
+
+    let iteratorCalls = 0;
+    const invalidIterable = {
+      [Symbol.iterator]: () => {
+        iteratorCalls += 1;
+        return 42;
+      }
+    };
+    let asyncIteratorCalls = 0;
+    const invalidAsyncIterable = {
+      [Symbol.asyncIterator]: () => {
+        asyncIteratorCalls += 1;
+        return 42;
+      }
+    };
+
+    expect(isIterable(invalidIterable)).toBe(true);
+    expect(iteratorCalls).toBe(0);
+    expect(isAsyncIterable(invalidAsyncIterable)).toBe(true);
+    expect(asyncIteratorCalls).toBe(0);
   });
 
   it('handles typed arrays and buffers', () => {
