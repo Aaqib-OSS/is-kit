@@ -1,4 +1,4 @@
-import { expectType } from 'tsd';
+import { expectError, expectType } from 'tsd';
 import type { Predicate } from '../../src/types';
 import {
   isFunction,
@@ -79,3 +79,42 @@ const candidate: unknown = new Dog();
 if (isAnimal(candidate)) {
   expectType<Animal>(candidate);
 }
+
+class User {
+  constructor(public name: string) {}
+}
+
+const isUser = isInstanceOf(User);
+expectType<Predicate<User>>(isUser);
+
+const userInput: unknown = new User('Alice');
+if (isUser(userInput)) {
+  expectType<User>(userInput);
+  expectType<string>(userInput.name);
+}
+
+// it: constructors with optional, multiple, and rest parameters
+class MultiParam {
+  constructor(
+    public required: string,
+    public optional?: number,
+    ...rest: boolean[]
+  ) {}
+}
+
+const isMultiParam = isInstanceOf(MultiParam);
+expectType<Predicate<MultiParam>>(isMultiParam);
+
+// it: subclasses of abstract classes
+class Cat extends Animal {
+  speak(): string {
+    return 'meow';
+  }
+}
+
+const isCat = isInstanceOf(Cat);
+expectType<Predicate<Cat>>(isCat);
+
+// it: non-constructor values remain rejected at compile time
+expectError(isInstanceOf(() => {}));
+expectError(isInstanceOf(42));

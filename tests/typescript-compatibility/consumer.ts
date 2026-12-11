@@ -5,6 +5,7 @@ import {
   hasKey,
   hasKeys,
   isDataView,
+  isInstanceOf,
   isString,
   isTypedArray,
   narrowKeyTo,
@@ -203,4 +204,17 @@ if (prototypeStruct(prototypeInput)) {
   const value: string | undefined = prototypeInput.toString;
   prototypeInput.toString?.toUpperCase();
   void value;
+}
+
+// it: accepts constructors with typed parameters and infers the instance type
+class User {
+  constructor(public name: string) {}
+}
+const isUser = isInstanceOf(User);
+declare const userInput: unknown;
+if (isUser(userInput)) {
+  const user: User = userInput;
+  const userName: string = userInput.name;
+  void user;
+  void userName;
 }
