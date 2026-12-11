@@ -213,7 +213,10 @@ export default function KeyPage() {
             Require and refine one own element of a readonly array.
             Out-of-bounds, sparse, inherited, and <code>undefined</code>{' '}
             elements return <code>false</code> before the supplied refinement
-            runs.
+            runs. This differs from collection guards such as{' '}
+            <code>arrayOf</code> and <code>tupleOf</code>, which validate the
+            value returned by indexed access, including an inherited value at
+            a sparse index.
           </Paragraph>
         </Stack>
         <CodeBlock language='ts' code={sampleRefineIndex} />

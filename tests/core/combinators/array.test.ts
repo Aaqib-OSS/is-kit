@@ -1,6 +1,14 @@
 import { arrayOf, nonEmptyArrayOf, oneOf } from '@/core/combinators';
 import { isString, isNumber, isUndefined } from '@/core/primitive';
 
+const withInheritedElement = (value: unknown): unknown[] => {
+  const prototype = Object.create(Array.prototype) as unknown[];
+  Object.defineProperty(prototype, '0', { value });
+  const input = new Array<unknown>(1);
+  Object.setPrototypeOf(input, prototype);
+  return input;
+};
+
 describe('arrayOf (runtime)', () => {
   const isStringArray = arrayOf(isString);
   const isNumberArray = arrayOf(isNumber);
@@ -60,6 +68,11 @@ describe('arrayOf (runtime)', () => {
     values[2] = 1;
 
     expect(isStringOrUndefinedArray(values)).toBe(false);
+  });
+
+  it('validates an inherited element at a sparse index through indexed access', () => {
+    expect(isStringArray(withInheritedElement('inherited'))).toBe(true);
+    expect(isStringArray(withInheritedElement(1))).toBe(false);
   });
 
   it('supports nested arrays (arrayOf(arrayOf(isString)))', () => {
@@ -139,6 +152,13 @@ describe('nonEmptyArrayOf (runtime)', () => {
     values[2] = 1;
 
     expect(isNonEmptyStringOrUndefinedArray(values)).toBe(false);
+  });
+
+  it('validates an inherited element at a sparse index through indexed access', () => {
+    expect(isNonEmptyStringArray(withInheritedElement('inherited'))).toBe(
+      true
+    );
+    expect(isNonEmptyStringArray(withInheritedElement(1))).toBe(false);
   });
 
   it('rejects non-array inputs', () => {

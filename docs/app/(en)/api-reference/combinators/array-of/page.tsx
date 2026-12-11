@@ -29,7 +29,7 @@ const sampleEvaluation = `import {
 const isStringArray = arrayOf(isString);
 isStringArray(['a', 1, 'b']); // false — 'b' is never checked
 
-// Sparse holes are read as 'undefined'.
+// With no inherited value, a sparse hole is read as 'undefined'.
 const sparse = ['a', , 'c'];
 isStringArray(sparse); // false — the hole reads as 'undefined'
 
@@ -59,11 +59,15 @@ export default function ArrayOfPage() {
           <Paragraph>
             Elements are checked in index order, and checking stops after the
             first element that fails the guard — later elements are never
-            evaluated. Sparse holes are read as <code>undefined</code>, so a
-            sparse array only passes when the element guard accepts{' '}
-            <code>undefined</code>. An empty array passes <code>arrayOf</code>{' '}
-            because there is nothing to check; use <code>nonEmptyArrayOf</code>{' '}
-            when an empty array should fail.
+            evaluated. Array elements are validated through indexed property
+            access. A sparse hole reads as <code>undefined</code> when no
+            inherited value exists. If the prototype chain provides a value at
+            that index, that inherited value is validated instead; collection
+            guards do not require own elements. This differs from{' '}
+            <code>refineIndex</code>, which requires an own element. An empty
+            array passes <code>arrayOf</code> because there is nothing to
+            check; use <code>nonEmptyArrayOf</code> when an empty array should
+            fail.
           </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />

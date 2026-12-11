@@ -48,10 +48,10 @@ isPair(null); // false
 isPair(['x']); // false
 isPair(['x', 1, 'extra']); // false
 
-// Sparse array: hole reads as undefined
+// Sparse array with no inherited value: hole reads as undefined
 isPair([, 1]); // false (hole becomes undefined, isString(undefined) fails)
 
-// Hole accepted when guard accepts undefined
+// Hole with no inherited value accepted when guard accepts undefined
 tupleOf(isUndefined, isNumber)([, 1]); // true
 
 // Empty tuple accepts only empty array
@@ -62,6 +62,13 @@ tupleOf()([1]); // false`}
         <Paragraph>
           Length is checked first; on mismatch, no element guards run. Guards
           execute in index order and short-circuit at the first failure.
+        </Paragraph>
+        <Paragraph>
+          A hole with no inherited value reads as <code>undefined</code>. If
+          the prototype chain provides a value at that index, indexed access
+          returns and validates that inherited value; collection guards do not
+          require own elements. This differs from <code>refineIndex</code>,
+          which requires an own element.
         </Paragraph>
       </Stack>
       <ApiReferencePager currentHref={API_REFERENCE_PATHS.tupleOf} />
