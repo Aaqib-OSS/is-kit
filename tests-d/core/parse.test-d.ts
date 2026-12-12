@@ -1,7 +1,9 @@
-import { expectType } from 'tsd';
+import { expectError, expectType } from 'tsd';
+import { and } from '@/core/logic';
 import { safeJsonParse, safeParse, safeParseWith } from '@/core/parse';
-import type { ParseResult, Refine } from '@/types';
-import { isString } from '@/core/primitive';
+import { constraint } from '@/core/predicate';
+import { isNumberPrimitive, isString } from '@/core/primitive';
+import type { Check, ParseResult, Refine } from '@/types';
 
 // =============================================
 // describe: safeParse
@@ -47,6 +49,65 @@ const parseBoolean = safeParseWith(isBooleanPredicate);
 expectType<(x: unknown) => ParseResult<boolean>>(parseBoolean);
 const parsedBoolean = parseBoolean(unknownInput);
 expectType<ParseResult<boolean>>(parsedBoolean);
+
+// it: exposes a composed check's evidence only through a valid result
+const positive = constraint((value: number) => value > 0);
+const parsePositive = safeParseWith(and(isNumberPrimitive, positive));
+expectType<(value: unknown) => ParseResult<number>>(parsePositive);
+
+declare const numberOrText: number | string;
+const positiveResult = parsePositive(numberOrText);
+if (positiveResult.valid) {
+  expectType<number>(positiveResult.value);
+  expectType<number | string>(numberOrText);
+} else {
+  expectType<{ valid: false }>(positiveResult);
+  expectType<number | string>(numberOrText);
+  expectError(positiveResult.value);
+}
+
+// it: retains restricted domains and rejects incompatible inputs
+const parsePositiveNumber = safeParseWith(positive);
+expectType<(value: number) => ParseResult<number>>(parsePositiveNumber);
+expectType<ParseResult<number>>(parsePositiveNumber(1));
+expectError(parsePositiveNumber(unknownInput));
+expectError(safeParseWith(positive)(numberOrText));
+expectError(safeParseWith<unknown, number>(positive));
+
+type Domain = number | string | null;
+type Output = 1 | 'one';
+declare const oneCheck: Check<Domain, Output>;
+const parseOne = safeParseWith(oneCheck);
+expectType<(value: Domain) => ParseResult<Output>>(parseOne);
+expectType<ParseResult<Output>>(parseOne(numberOrText));
+expectError(parseOne(false));
+expectType<(value: Domain) => ParseResult<Output>>(
+  safeParseWith<Domain, Output>(oneCheck)
+);
+expectError(safeParseWith<Domain, 1>(oneCheck));
+
+// it: keeps nested evidence and the domains of disjoint compositions
+const isOne = (n: number): n is 1 => n === 1;
+const isTwo = (n: number): n is 2 => n === 2;
+const nested = and(and(positive, isOne), positive);
+expectType<(value: number) => ParseResult<1>>(safeParseWith(nested));
+const disjoint = safeParseWith(and(nested, isTwo));
+expectType<(value: number) => ParseResult<never>>(disjoint);
+expectError(disjoint('one'));
+
+// it: preserves legacy explicit arguments, contextual typing, and reflection
+expectType<typeof parseString>(safeParseWith<string>(isString));
+expectType<typeof parseActive>(safeParseWith<User, ActiveUser>(isActive));
+expectType<typeof parseString>(
+  safeParseWith((value): value is string => {
+    expectType<unknown>(value);
+    return typeof value === 'string';
+  })
+);
+declare const reflectedParameters: Parameters<typeof safeParseWith>;
+declare const reflectedReturn: ReturnType<typeof safeParseWith>;
+expectType<[refine: Refine<unknown, unknown>]>(reflectedParameters);
+expectType<(value: unknown) => ParseResult<unknown>>(reflectedReturn);
 
 // =============================================
 // describe: safeJsonParse

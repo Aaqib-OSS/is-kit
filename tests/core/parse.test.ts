@@ -1,6 +1,7 @@
 import { safeJsonParse, safeParse, safeParseWith } from '@/core/parse';
 import type { Refine } from '@/types';
 import { isObject } from '@/core/object';
+import { constraint } from '@/core/predicate';
 import { isNumber, isSafeInteger, isString } from '@/core/primitive';
 import { typedStruct } from '@/core/combinators/typed-struct';
 
@@ -114,6 +115,42 @@ describe('safeParseWith', () => {
     expect(parseActive(u1)).toEqual({ valid: true, value: u1 });
     expect(parseActive(u2)).toEqual({ valid: false });
   });
+
+  it('evaluates a Check once per parse and preserves the original value', () => {
+    const matchesId = jest.fn((value: { id: string }) => value.id === '1');
+    const parse = safeParseWith(constraint(matchesId));
+    const accepted = { id: '1' };
+    const rejected = { id: '2' };
+
+    expect(matchesId).not.toHaveBeenCalled();
+
+    const first = parse(accepted);
+    expect(first).toStrictEqual({ valid: true, value: accepted });
+    if (first.valid) expect(first.value).toBe(accepted);
+    expect(matchesId).toHaveBeenCalledTimes(1);
+    expect(matchesId.mock.calls[0][0]).toBe(accepted);
+
+    expect(parse(rejected)).toStrictEqual({ valid: false });
+    expect(matchesId).toHaveBeenCalledTimes(2);
+    expect(matchesId.mock.calls[1][0]).toBe(rejected);
+
+    parse(accepted);
+    expect(matchesId).toHaveBeenCalledTimes(3);
+    expect(matchesId.mock.calls[2][0]).toBe(accepted);
+  });
+
+  it.each([new Error('check failed'), 'check failed'])(
+    'propagates the value thrown by a Check (%p)',
+    (thrown) => {
+      const parse = safeParseWith(
+        constraint(() => {
+          throw thrown;
+        })
+      );
+
+      expect(captureThrown(() => parse('input'))).toBe(thrown);
+    }
+  );
 
   it('can be reused across inputs without retaining previous results', () => {
     const parseString = safeParseWith(isString);

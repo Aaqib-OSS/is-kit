@@ -299,8 +299,6 @@ or(check, isNumberPrimitive);
 or(isNumberPrimitive, check);
 // @ts-expect-error: not requires a guard or refinement.
 not(check);
-// @ts-expect-error: Curried parsing requires a guard or refinement.
-safeParseWith(check);
 // @ts-expect-error: Standard Schema adaptation requires a guard.
 toStandardSchema(check);
 
@@ -328,6 +326,99 @@ void andReturnTypePreserved;
 void andParametersPreserved;
 void parseReturnTypePreserved;
 void parseParametersPreserved;
+
+// it: exposes a check's successful type through the curried parse result
+const parsePositive = safeParseWith(positiveNumber);
+const positiveParserType: PublishedTypeEqual<
+  typeof parsePositive,
+  (value: unknown) => ParseResult<number>
+> = true;
+const curriedResult = parsePositive(numberOrText);
+if (curriedResult.valid) {
+  curriedResult.value.toFixed();
+  // @ts-expect-error: The evidence belongs to the result value.
+  numberOrText.toFixed();
+} else {
+  // @ts-expect-error: A failed check can still receive a number.
+  numberOrText.toUpperCase();
+  // @ts-expect-error: Only the successful result has a value.
+  void curriedResult.value;
+}
+void positiveParserType;
+
+// it: preserves restricted and union domains, even with contextual typing
+const parsePositiveNumber = safeParseWith(positiveCondition);
+const restrictedParserType: PublishedTypeEqual<
+  typeof parsePositiveNumber,
+  (value: number) => ParseResult<number>
+> = true;
+parsePositiveNumber(1);
+// @ts-expect-error: The later call cannot widen the inferred domain.
+safeParseWith(positiveCondition)(numberOrText);
+// @ts-expect-error: A contextual parser type cannot widen the check's domain.
+const acceptsUnknown: (value: unknown) => ParseResult<number> =
+  safeParseWith(positiveCondition);
+// @ts-expect-error: A number-only check does not accept unknown.
+safeParseWith<unknown, number>(positiveCondition);
+
+type ParseDomain = number | string | null;
+type ParseOutput = 1 | 'one';
+declare const unionCheck: Check<ParseDomain, ParseOutput>;
+const parseUnion = safeParseWith(unionCheck);
+const explicitParseUnion = safeParseWith<ParseDomain, ParseOutput>(unionCheck);
+const unionParserType: PublishedTypeEqual<
+  typeof parseUnion,
+  (value: ParseDomain) => ParseResult<ParseOutput>
+> = true;
+const explicitParserType: PublishedTypeEqual<
+  typeof explicitParseUnion,
+  typeof parseUnion
+> = true;
+// @ts-expect-error: Boolean is outside the check's input domain.
+parseUnion(false);
+// @ts-expect-error: The check can also succeed for 'one'.
+safeParseWith<ParseDomain, 1>(unionCheck);
+void restrictedParserType;
+void unionParserType;
+void explicitParserType;
+
+// it: retains evidence from nested and disjoint compositions
+const parseNested = safeParseWith(nestedCheck);
+const parseDisjoint = safeParseWith(disjoint);
+const nestedParserType: PublishedTypeEqual<
+  typeof parseNested,
+  (value: unknown) => ParseResult<1>
+> = true;
+const disjointParserType: PublishedTypeEqual<
+  typeof parseDisjoint,
+  (value: unknown) => ParseResult<never>
+> = true;
+void nestedParserType;
+void disjointParserType;
+
+// it: preserves legacy calls and last-overload reflection
+const parseLegacyGuard = safeParseWith<string>(isString);
+const parseLegacyRefinement = safeParseWith(isOne);
+const legacyGuardParserType: PublishedTypeEqual<
+  typeof parseLegacyGuard,
+  (value: unknown) => ParseResult<string>
+> = true;
+const legacyRefineParserType: PublishedTypeEqual<
+  typeof parseLegacyRefinement,
+  (value: number) => ParseResult<1>
+> = true;
+const curriedParametersPreserved: PublishedTypeEqual<
+  Parameters<typeof safeParseWith>,
+  [Refine<unknown, unknown>]
+> = true;
+const curriedReturnPreserved: PublishedTypeEqual<
+  ReturnType<typeof safeParseWith>,
+  (value: unknown) => ParseResult<unknown>
+> = true;
+void legacyGuardParserType;
+void legacyRefineParserType;
+void curriedParametersPreserved;
+void curriedReturnPreserved;
 
 // it: composes Compiler API refinements over a known input domain
 const isCallWithIdentifierExpression = and(

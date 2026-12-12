@@ -29,11 +29,15 @@ export function safeParse(
 }
 
 /**
- * Curried variant of `safeParse` for reuse.
+ * Creates a reusable parser that exposes the successful type in its result.
  *
- * @param guard Guard/refinement to evaluate.
- * @returns Function that takes a value and returns the `ParseResult`.
+ * @param check Guard, refinement, or check to evaluate.
+ * @returns Parser that accepts the validator's input type and exposes the successful type when valid.
+ * @see safeParse
  */
+export function safeParseWith<A, B extends A>(
+  check: Check<A, B>
+): (value: A) => ParseResult<B>;
 export function safeParseWith<T>(
   guard: Guard<T>
 ): (value: unknown) => ParseResult<T>;
