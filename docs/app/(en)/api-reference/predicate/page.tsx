@@ -92,6 +92,13 @@ export default function PredicatePage() {
           caller-defined refinements. Those claims still need to match what the
           callbacks verify.
         </Paragraph>
+        <Paragraph>
+          TypeScript can emit a declaration for a check decorated by a generic
+          helper such as <code>Object.assign</code>. If your build uses{' '}
+          <code>isolatedDeclarations</code>, annotate the export explicitly with
+          its check type and metadata, for example{' '}
+          <code>{'Check<unknown, number> & { label: string }'}</code>.
+        </Paragraph>
       </Stack>
       <Stack variant='section' gap='md'>
         <Heading variant='h2'>Predicate refinements</Heading>
