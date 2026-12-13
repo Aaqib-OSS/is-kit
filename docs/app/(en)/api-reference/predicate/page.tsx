@@ -84,9 +84,9 @@ export default function PredicatePage() {
         <CodeBlock code={checkSample} language='ts' />
         <Paragraph>
           Binary <code>and</code> composes checks with guards, refinements, or
-          other checks. <code>safeParse</code> exposes the successful type
-          through <code>result.value</code>. APIs such as <code>andAll</code>,{' '}
-          <code>or</code>, <code>not</code>, <code>safeParseWith</code>, and{' '}
+          other checks. <code>safeParse</code> and <code>safeParseWith</code>{' '}
+          expose the successful type through <code>result.value</code>. APIs
+          such as <code>andAll</code>, <code>or</code>, <code>not</code>, and{' '}
           <code>toStandardSchema</code> require guards or refinements. A
           composed check relies on the success claims of upstream guards and
           caller-defined refinements. Those claims still need to match what the

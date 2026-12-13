@@ -7,22 +7,33 @@ import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.parse);
 
-const sample = `import { safeJsonParse, safeParse, safeParseWith, predicateToRefine, and, typedStruct, isString, isNumber } from 'is-kit';
+const sample = `import { safeJsonParse, safeParse, typedStruct, isString } from 'is-kit';
 
 const parseResult1 = safeParse(isString, 'ok');
 if (parseResult1.valid) {
   parseResult1.value; // string
 }
 
-const isEven = predicateToRefine<number>((num) => num % 2 === 0);
-const isEvenNumber = and(isNumber, isEven);
-const parseEven = safeParseWith(isEvenNumber);
-const parseResult2 = parseEven(4); // { valid: true, value: 4 }
-
 type User = { id: string; name: string };
 const isUser = typedStruct<User>()({ id: isString, name: isString });
 const userResult = safeJsonParse('{"id":"1","name":"Ada"}', isUser);
 // JSON is decoded to unknown, then validated without coercion.`;
+
+const checkSample = `import { and, constraint, isNumberPrimitive, safeParseWith } from 'is-kit';
+
+const positive = and(
+  isNumberPrimitive,
+  constraint((value: number) => value > 0)
+);
+const parsePositive = safeParseWith(positive);
+
+function describe(input: number | string) {
+  const result = parsePositive(input);
+  if (result.valid) {
+    return result.value.toFixed(2); // result.value is number
+  }
+  return String(input); // input is still number | string
+}`;
 
 const errorBoundarySample = `// Malformed JSON: JSON.parse fails, the error is caught.
 safeJsonParse('{"broken":', isUser);
@@ -53,19 +64,34 @@ export default function ParsePage() {
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
-          <Heading variant='h2'>Guard error behavior</Heading>
+          <Heading variant='h2'>Reusable parsers with checks</Heading>
+          <Paragraph>
+            <code>safeParseWith</code> accepts a <code>Check&lt;A, B&gt;</code>{' '}
+            and returns a parser that accepts <code>A</code>. When{' '}
+            <code>result.valid</code> is true, <code>result.value</code> has
+            type <code>B</code>.
+          </Paragraph>
+          <Paragraph>
+            Use <code>and</code> with <code>constraint</code> to check that a
+            number is positive. A negative number can fail this check, so the
+            original input keeps its type in both branches.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={checkSample} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Validation errors</Heading>
           <Paragraph>
             <code>safeParse</code> and the parser returned by{' '}
-            <code>safeParseWith</code> only translate the guard&apos;s boolean
-            result: returning <code>false</code> produces{' '}
+            <code>safeParseWith</code> turn the validator&apos;s boolean result
+            into a tagged result. Returning <code>false</code> produces{' '}
             <code>{'{ valid: false }'}</code>, and returning <code>true</code>{' '}
             produces <code>{'{ valid: true, value }'}</code>.
           </Paragraph>
           <Paragraph>
-            Neither helper catches exceptions thrown by the guard. If the guard
-            throws an <code>Error</code> or any other value, that thrown value
-            propagates directly to the caller instead of becoming{' '}
-            <code>{'{ valid: false }'}</code>.
+            If the validator throws an <code>Error</code> or any other value,
+            the thrown value propagates directly to the caller.
           </Paragraph>
         </Stack>
       </Stack>
