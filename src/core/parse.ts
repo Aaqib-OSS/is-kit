@@ -1,4 +1,11 @@
 import type { Check, Guard, Predicate, Refine, ParseResult } from '@/types';
+import type {
+  CompatibleEvidence,
+  IncludesCheck,
+  Validator,
+  ValidatorInput,
+  ValidatorSuccess
+} from './check-internals';
 
 /**
  * Executes a guard, refinement, or check and returns a tagged result with the value when valid.
@@ -11,6 +18,10 @@ export function safeParse<A, B extends A>(
   check: Check<A, B>,
   value: NoInfer<A>
 ): ParseResult<B>;
+export function safeParse<F extends Validator>(
+  check: F & CompatibleEvidence<F> & IncludesCheck<F>,
+  value: NoInfer<ValidatorInput<F>>
+): ParseResult<ValidatorSuccess<F>>;
 export function safeParse<T>(guard: Guard<T>, value: unknown): ParseResult<T>;
 export function safeParse<A, B extends A>(
   refine: Refine<A, B>,
@@ -38,6 +49,9 @@ export function safeParse(
 export function safeParseWith<A, B extends A>(
   check: Check<A, B>
 ): (value: A) => ParseResult<B>;
+export function safeParseWith<F extends Validator>(
+  check: F & CompatibleEvidence<F> & IncludesCheck<F>
+): (value: ValidatorInput<F>) => ParseResult<ValidatorSuccess<F>>;
 export function safeParseWith<T>(
   guard: Guard<T>
 ): (value: unknown) => ParseResult<T>;
