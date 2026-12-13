@@ -1,8 +1,8 @@
 declare const checkOutput: unique symbol;
 
 /**
- * Boolean check over input A whose success establishes B.
- * The output marker exists only in the type system.
+ * Boolean Check over input A without control-flow narrowing.
+ * Successful parsing exposes the original value as B.
  */
 export type Check<A, B extends A> = {
   // WHY: A single callable object lets declaration emit name Check inside

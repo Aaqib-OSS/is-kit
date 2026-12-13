@@ -11,6 +11,7 @@ import { GuideTable } from '@/components/guides/guide-table';
 import { Paragraph } from '@/components/ui/paragraph';
 import { TextLink } from '@/components/ui/text-link';
 import { GUIDE_PATHS } from '@/constants/guides';
+import { API_REFERENCE_PATHS } from '@/lib/api-metadata';
 import { createGuideMetadata } from '@/lib/guide-metadata';
 
 export const metadata = createGuideMetadata(GUIDE_PATHS.bestPractices);
@@ -38,6 +39,56 @@ declare const items: Item[];
 const hasStringValue = refineKey('value', isString);
 const textItems = items.filter(hasStringValue);
 // Each item retains its id and has a string value.`;
+
+const falseBranchExample = `import { and, isNumberPrimitive, predicateToRefine } from 'is-kit';
+
+const isPositive = and(
+  isNumberPrimitive,
+  predicateToRefine<number>((value) => value > 0)
+);
+
+function example(value: number | string) {
+  if (isPositive(value)) {
+    // value: number
+  } else {
+    // TypeScript narrows value to string, but example(-1) reaches here too.
+  }
+}`;
+
+const checkExample = `import { and, constraint, isNumberPrimitive, safeParse, safeParseWith } from 'is-kit';
+
+const positive = and(
+  isNumberPrimitive,
+  constraint((value: number) => value > 0)
+);
+// Check<unknown, number>
+
+function example(value: number | string) {
+  if (positive(value)) {
+    // value: number | string
+  } else {
+    // value: number | string
+  }
+}
+
+declare const input: unknown;
+const result = safeParse(positive, input);
+if (result.valid) {
+  result.value; // number
+}
+
+const parsePositive = safeParseWith(positive);
+const parsed = parsePositive(input);
+if (parsed.valid) {
+  parsed.value; // number
+}`;
+
+const inlineConstraintExample = `import { isNumberPrimitive } from 'is-kit';
+
+declare const input: unknown;
+if (isNumberPrimitive(input) && input > 0) {
+  // input is number
+}`;
 
 export default function BestPracticesGuidePage() {
   return (
@@ -161,6 +212,66 @@ export default function BestPracticesGuidePage() {
             property refinement guide
           </TextLink>{' '}
           for optional and nested properties.
+        </Paragraph>
+      </GuideSection>
+
+      <GuideSection
+        id='value-constraints'
+        title='Use Checks for value constraints'
+      >
+        <Paragraph>
+          A <code>Guard&lt;T&gt;</code> validates <code>unknown</code> with a
+          type predicate. A <code>Refinement&lt;A, B&gt;</code> uses a type
+          predicate to narrow a known input domain <code>A</code> to{' '}
+          <code>B</code>. An explicit <code>value is T</code> predicate promises
+          that a true result identifies a <code>T</code> and a false result
+          rules out <code>T</code> within the input domain. TypeScript trusts
+          that promise. The author is responsible for both outcomes. See the{' '}
+          <TextLink href='https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html#inferred-type-predicates'>
+            TypeScript documentation on type predicates
+          </TextLink>
+          .
+        </Paragraph>
+        <Paragraph>
+          Before migration, this predicate claims to identify a number. A
+          negative number is still a number, which makes the false branch
+          unsound.
+        </Paragraph>
+        <CodeBlock code={falseBranchExample} language='ts' />
+        <Paragraph>
+          TypeScript has no one-sided type predicate. A{' '}
+          <code>Check&lt;A, B&gt;</code> is an opt-in is-kit tool for that
+          situation. Its call returns a boolean and leaves the original input
+          type intact in both branches. Parsing exposes successful evidence as{' '}
+          <code>B</code>. Migrate predicates that express runtime constraints
+          and fail their two-sided contract. Keep using Guards and Refinements
+          for predicates that satisfy it. See the{' '}
+          <TextLink href='https://github.com/microsoft/TypeScript/issues/15048'>
+            TypeScript proposal for one-sided type guards
+          </TextLink>
+          .
+        </Paragraph>
+        <CodeBlock code={checkExample} language='ts' />
+        <Paragraph>
+          Positivity, numeric ranges, nonempty strings, length limits, and
+          application rules can all be constraints. Successful evidence
+          describes the TypeScript type of the original value. In this example
+          it is <code>number</code>, and the parser returns that same value
+          without transformation or coercion. Any Guard or Refinement used in a
+          Check still needs to get its successful type right.
+        </Paragraph>
+        <Paragraph>
+          If you used to narrow with the predicate directly, read the successful
+          value from <code>safeParse</code> or <code>safeParseWith</code>. For a
+          one-off condition, ordinary TypeScript narrowing works too.
+        </Paragraph>
+        <CodeBlock code={inlineConstraintExample} language='ts' />
+        <Paragraph>
+          See the{' '}
+          <TextLink href={API_REFERENCE_PATHS.predicate}>
+            predicate API reference
+          </TextLink>{' '}
+          for supported APIs and compatibility details.
         </Paragraph>
       </GuideSection>
 

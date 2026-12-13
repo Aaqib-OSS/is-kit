@@ -98,26 +98,22 @@ function readDrafts(storage: Storage, key: string) {
 
 const searchQuery = `import {
   and,
+  constraint,
   isSafeInteger,
   isString,
   oneOfValues,
-  predicateToRefine,
+  safeParse,
 } from 'is-kit';
 
 const isView = oneOfValues('list', 'board');
 
-const isNonEmptyString = and(
+const nonBlankString = and(
   isString,
-  predicateToRefine<string>((value) => value.trim().length > 0),
-);
-
-const isPositiveIntString = and(
-  isString,
-  predicateToRefine<string>((value) => /^[1-9]\\d*$/.test(value)),
+  constraint((value: string) => value.trim().length > 0),
 );
 
 function readPage(value: string | null): number {
-  if (!isPositiveIntString(value)) return 1;
+  if (value === null || !/^[1-9]\\d*$/.test(value)) return 1;
 
   // The text matched an integer pattern. Number only converts it.
   const page = Number(value);
@@ -126,11 +122,11 @@ function readPage(value: string | null): number {
 
 function readQuery(params: URLSearchParams) {
   const viewParam = params.get('view');
-  const token = params.get('token');
+  const token = safeParse(nonBlankString, params.get('token'));
 
   return {
     view: viewParam !== null && isView(viewParam) ? viewParam : 'list',
-    token: isNonEmptyString(token) ? token : undefined,
+    token: token.valid ? token.value : undefined,
     page: readPage(params.get('page')),
   };
 }`;

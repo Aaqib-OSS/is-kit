@@ -5,19 +5,20 @@ boundary safety, or type narrowing.
 
 ## Common conversions
 
-| Existing pattern                      | Typical is-kit form                                               |
-| ------------------------------------- | ----------------------------------------------------------------- |
-| `typeof value === 'string'`           | `isString(value)`                                                 |
-| `typeof value === 'number'`           | Choose `isNumber` or `isNumberPrimitive` by semantics             |
-| `value === null \|\| value === undefined` | `isNil(value)`                                               |
-| `value == null \|\| guard(value)`    | `nullish(guard)` for a reusable guard                              |
-| `guardA(value) \|\| guardB(value)`   | `or(guardA, guardB)` for a reusable guard                          |
-| `base(value) && condition(value)`     | `and(base, refinement)` for a reusable guard                      |
-| Repeated literal comparisons          | `oneOfValues(...)`                                                |
-| Handwritten array `.every(...)` guard | `arrayOf(elementGuard)`                                           |
-| Handwritten object-shape predicate    | `struct(...)` or `typedStruct<T>()(...)`                          |
-| `JSON.parse(...) as T`                | `safeJsonParse(text, guard)` or decode to `unknown` then validate |
-| `input as T` after manual checks      | Narrow with a guard and remove the assertion                      |
+| Existing pattern                          | Typical is-kit form                                                |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `typeof value === 'string'`               | `isString(value)`                                                  |
+| `typeof value === 'number'`               | `isNumberPrimitive(value)`                                         |
+| `value === null \|\| value === undefined` | `isNil(value)`                                                     |
+| `value == null \|\| guard(value)`         | `nullish(guard)` for a reusable guard                              |
+| `guardA(value) \|\| guardB(value)`        | `or(guardA, guardB)` for a reusable guard                          |
+| `base(value) && refinement(value)`        | `and(base, refinement)` for a reusable Guard                       |
+| `base(value) && condition(value)`         | `and(base, constraint(condition))` for a reusable value constraint |
+| Repeated literal comparisons              | `oneOfValues(...)`                                                 |
+| Handwritten array `.every(...)` guard     | `arrayOf(elementGuard)`                                            |
+| Handwritten object-shape predicate        | `struct(...)` or `typedStruct<T>()(...)`                           |
+| `JSON.parse(...) as T`                    | `safeJsonParse(text, guard)` or decode to `unknown` then validate  |
+| `input as T` after manual checks          | Narrow with a guard and remove the assertion                       |
 
 ## Preserve intent
 
@@ -56,14 +57,18 @@ Indexed and mutable property access can lose refinements. Extract the property
 before validating it:
 
 ```ts
-const accessToken = body.accessToken;
-if (!isNonEmptyString(accessToken)) return null;
+import { isString } from 'is-kit';
 
-// accessToken is string here.
-return accessToken;
+function readAccessToken(body: { accessToken?: unknown }) {
+  const accessToken = body.accessToken;
+  if (!isString(accessToken) || accessToken.length === 0) return null;
+  return accessToken;
+}
 ```
 
-Prefer this over asserting the property type after the guard.
+Use ordinary narrowing for local constraints like this one. If the same
+value constraint is reused, consider a Check and consume its successful value
+through `safeParse` or `safeParseWith`.
 
 ## Verify the migration
 

@@ -7,42 +7,41 @@ import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.logic);
 
-const sample = `import { and, or, not, predicateToRefine, isString, isNumber } from 'is-kit';
+const sample = `import { and, constraint, isNumberPrimitive, isString, not, oneOfValues, or } from 'is-kit';
 
-// Prefer logic combinators over hand-written guardA(x) || guardB(x)
-// when the result should be reusable as a named guard.
-const isId = or(isString, isNumber);
+const isId = or(isString, isNumberPrimitive);
 isId('user-1'); // true
 isId(123); // true
+not(isString)(123); // true
 
-// Clearer name for the min-length rule
-const isLongLiteral = predicateToRefine<string>((value) => value.length > 3);
+// Guard + Check → Check<unknown, number>
+const positive = and(isNumberPrimitive, constraint((n: number) => n > 0));
 
-const isLongString = and(isString, isLongLiteral);
-isLongString('abcd'); // true
-isLongString('ab');   // false
-isLongString(123 as unknown); // false
+// Check + Guard → Check<unknown, 1 | 2 | 3>
+const smallChoice = and(positive, oneOfValues(1, 2, 3));
 
-// Type narrowing example
-declare const maybeString: unknown;
-if (isLongString(maybeString)) {
-  maybeString.toUpperCase(); // narrowed to string
-}
-not(isString)(123); // true`;
+// Check + Check → Check<unknown, number>
+const inRange = and(positive, constraint((n: number) => n <= 10));
 
-const sampleAndAll = `import { andAll, predicateToRefine, isString } from 'is-kit';
+function bounded(useStrictLimit: boolean) {
+  const limit = useStrictLimit
+    ? constraint((n: number) => n <= 5)
+    : constraint((n: number | string) => typeof n === 'number' && n <= 10);
+  return and(positive, limit); // Check<unknown, number>
+}`;
 
-// Chain multiple string checks with andAll
-const minLen4 = predicateToRefine<string>((value) => value.length >= 4);
-const startsWithA = predicateToRefine<string>((value) => value.startsWith('A'));
+const sampleAndAll = `import { andAll, isString } from 'is-kit';
 
-const isShortTitle = andAll(isString, minLen4, startsWithA);
+const isArticleStatus = (value: string): value is 'draft' | 'published' =>
+  value === 'draft' || value === 'published';
+const isPublished = (value: 'draft' | 'published'): value is 'published' =>
+  value === 'published';
+const isPublishedStatus = andAll(isString, isArticleStatus, isPublished);
 
-isShortTitle('Axel'); // true
-isShortTitle('Bob'); // false (does not start with A)
-isShortTitle('ABC'); // false (length < 4)`;
+isPublishedStatus('published'); // true
+isPublishedStatus('draft'); // false`;
 
-const sampleGuardIn = `import { and, equals, guardIn, isNumber, predicateToRefine, struct } from 'is-kit';
+const sampleGuardIn = `import { and, constraint, equals, guardIn, isNumberPrimitive, struct } from 'is-kit';
 
 // Adapt a guard to a broader domain, then compose extra rules
 type Circle = { kind: 'circle'; radius: number };
@@ -52,7 +51,7 @@ type Shape =
 
 const isCircle = struct({
   kind: equals('circle' as const),
-  radius: isNumber,
+  radius: isNumberPrimitive,
 });
 // isCircle: Guard<Circle>
 
@@ -60,9 +59,9 @@ const isCircle = struct({
 const circleInShape = guardIn<Shape>()(isCircle); // Refine<Shape, Circle>
 
 // Add a runtime-only rule (type stays Circle)
-const positiveRadius = predicateToRefine<Circle>((circle) => circle.radius > 0);
+const positiveRadius = constraint((circle: Circle) => circle.radius > 0);
 
-const validCircle = and(circleInShape, positiveRadius);
+const validCircle = and(circleInShape, positiveRadius); // Check<Shape, Circle>
 
 const shapeCircleValid: Shape = { kind: 'circle', radius: 10 };
 const shapeCircleNegativeRadius: Shape = { kind: 'circle', radius: -1 };
@@ -100,13 +99,20 @@ export default function LogicPage() {
         <Stack gap='xs'>
           <Heading variant='h1'>logic</Heading>
           <Paragraph>
-            Logical combinators to compose guards and refinements in a type-safe
-            way. <code>and</code> evaluates its precondition first and only
-            runs the condition when the precondition passes — if the precondition
-            fails, the condition is skipped.
+            <code>and</code> evaluates its precondition first and runs the
+            condition only when the precondition passes. Either operand can be a
+            Guard, Refinement, or Check. If either operand is a Check, the
+            result is a Check.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
+        <Paragraph>
+          The composed Check accepts the first stage&apos;s input domain. Every
+          possible success from the first stage must fit the second stage&apos;s
+          input domain. With a conditional validator, that domain is shared by
+          all alternatives. Both possible limits in the example accept numbers,
+          so either can check the first stage&apos;s successful value.
+        </Paragraph>
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>

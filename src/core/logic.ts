@@ -98,7 +98,7 @@ export function and(
  * @param steps Subsequent refinements applied in order.
  * @returns Refinement reflecting the final result of the chain.
  * @example
- * const isPublicTitle = andAll(isString, minLength(4), startsWithPublic);
+ * const isPublishedStatus = andAll(isString, isArticleStatus, isPublished);
  * @see and
  */
 export function andAll<A>(precondition: Guard<A>): Guard<A>;

@@ -3,6 +3,7 @@ import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
 import { Stack } from '@/components/ui/stack';
+import { TextLink } from '@/components/ui/text-link';
 import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.primitive);
@@ -70,11 +71,10 @@ export default function PrimitivePage() {
             Finite numbers use <code className='mx-1'>isNumber</code> (excludes
             NaN/±Infinity); use <code className='mx-1'>isNumberPrimitive</code>{' '}
             when those number values should remain valid, or{' '}
-            <code className='mx-1'>isFiniteNumber</code> to refine a value
-            already known to be a number. Use{' '}
-            <code className='mx-1'>isPrimitive</code> to accept any primitive
-            (string, number, boolean, bigint, symbol, undefined, null),{' '}
-            <code className='mx-1'>isNil</code> for a focused{' '}
+            <code className='mx-1'>isFiniteNumber</code> to test a value already
+            known to be a number. Use <code className='mx-1'>isPrimitive</code>{' '}
+            to accept any primitive (string, number, boolean, bigint, symbol,
+            undefined, null), <code className='mx-1'>isNil</code> for a focused{' '}
             <code>null | undefined</code> check, and{' '}
             <code className='mx-1'>isNotNil</code> for its generic inverse.
             Numeric helpers are available:{' '}
@@ -85,6 +85,15 @@ export default function PrimitivePage() {
             <code className='mx-1'>isZero</code>,
             <code className='mx-1'>isNaN</code>,
             <code className='mx-1'>isInfiniteNumber</code>.
+          </Paragraph>
+          <Paragraph>
+            Numeric helpers such as <code>isNumber</code> and{' '}
+            <code>isPositive</code> can reject a <code>number</code>. Their
+            false results do not rule out the number type at runtime. Use{' '}
+            <code>isNumberPrimitive</code> when you need to distinguish numbers
+            from other types, or compose a{' '}
+            <TextLink href={API_REFERENCE_PATHS.predicate}>Check</TextLink> for
+            a numeric constraint.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />

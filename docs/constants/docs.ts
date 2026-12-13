@@ -161,18 +161,17 @@ if (jsonResult.valid) {
 }`,
   'compose-guards': `import {
   and,
-  isNumber,
+  constraint,
+  isNumberPrimitive,
   isString,
   not,
-  or,
-  predicateToRefine
+  or
 } from 'is-kit';
 
-const isShort = predicateToRefine<string>((s) => s.length <= 3);
-const isShortString = and(isString, isShort);
+const shortString = and(isString, constraint((value: string) => value.length <= 3));
 
-isShortString('ok'); // true
-isShortString('toolong'); // false
-or(isString, isNumber)('x'); // true
+shortString('ok'); // true
+shortString('toolong'); // false
+or(isString, isNumberPrimitive)('x'); // true
 not(isString)(42); // true`
 };

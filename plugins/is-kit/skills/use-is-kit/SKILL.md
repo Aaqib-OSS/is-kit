@@ -5,8 +5,7 @@ description: Create, compose, migrate, and review TypeScript runtime type guards
 
 # Use is-kit
 
-Build runtime checks that preserve TypeScript control-flow narrowing without
-inventing project architecture or duplicating guards that already exist.
+Build reusable runtime validation with Guards, Refinements, and Checks.
 
 ## 1. Inspect before editing
 
@@ -22,10 +21,10 @@ Do not add a wrapper layer merely because this skill mentions one. If the
 project already has an `is-kit` boundary, respect it; otherwise import from
 `is-kit` directly.
 
-## 2. Choose the smallest correct guard
+## 2. Choose the smallest correct validator
 
 Read [guard-selection.md](references/guard-selection.md) when choosing between
-built-ins, logical combinators, custom predicates, equality guards, and
+built-ins, logical combinators, custom predicates, value constraints, and
 collection combinators.
 
 For object or API response validation, always read
@@ -60,8 +59,8 @@ domain knowledge into a generic guard module.
 - Remove an `as` assertion when the new guard makes it unnecessary.
 - Store an indexed property in a local constant before narrowing when
   TypeScript does not retain the property refinement.
-- Use `safeParse` when the success branch consumes the validated value; call a
-  guard directly when only a boolean decision is needed.
+- Call a Guard or Refinement for control-flow narrowing. A Check call returns
+  a boolean. Use `safeParse` or `safeParseWith` to consume its successful value.
 - Default to forward-compatible object validation. Reject extra keys only when
   the contract explicitly requires an exact object.
 

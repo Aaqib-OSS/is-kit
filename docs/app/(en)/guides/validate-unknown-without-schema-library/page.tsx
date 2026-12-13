@@ -140,25 +140,22 @@ isCredentials({
   admin: true,
 }); // false`;
 
-const domainRule = `import {
-  and,
-  isString,
-  predicateToRefine,
-  struct,
-} from 'is-kit';
-
-const isNonBlankString = and(
-  isString,
-  predicateToRefine<string>((value) => value.trim().length > 0),
-);
+const domainRule = `import { and, constraint, isString, safeParseWith, struct } from 'is-kit';
 
 const isMessage = struct({
-  title: isNonBlankString,
+  title: isString,
   body: isString,
 });
 
-isMessage({ title: 'Hello', body: '' }); // true
-isMessage({ title: '   ', body: 'Hello' }); // false`;
+type Message = { title: string; body: string };
+const titledMessage = and(
+  isMessage,
+  constraint((value: Message) => value.title.trim().length > 0),
+);
+const parseTitledMessage = safeParseWith(titledMessage);
+
+parseTitledMessage({ title: 'Hello', body: '' }); // { valid: true, value: ... }
+parseTitledMessage({ title: '   ', body: 'Hello' }); // { valid: false }`;
 
 export default function ValidateUnknownWithoutSchemaLibraryGuidePage() {
   return (
@@ -297,14 +294,15 @@ export default function ValidateUnknownWithoutSchemaLibraryGuidePage() {
 
       <GuideSection title='Add focused domain rules'>
         <Paragraph>
-          Structural checks are often enough. When a field has a small business
-          rule, compose a refinement after its broader guard.
+          Structural checks are often enough. For a business rule on a field,
+          first validate the object shape with <code>struct</code>, then compose
+          a Check on the validated object.
         </Paragraph>
         <CodeBlock code={domainRule} language='ts' />
         <Paragraph>
-          The string check runs first, so the refinement receives a string
-          rather than <code>unknown</code>. The resulting guard stays reusable
-          and preserves normal TypeScript narrowing.
+          The constraint receives a validated message. A blank title can still
+          belong to a message, so use the parser&apos;s{' '}
+          <code>result.value</code> for successful evidence.
         </Paragraph>
       </GuideSection>
 

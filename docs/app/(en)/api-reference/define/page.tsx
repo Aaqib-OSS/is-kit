@@ -7,15 +7,12 @@ import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.define);
 
-const sample = `import { define, isString } from 'is-kit';
+const sample = `import { define } from 'is-kit';
 
-// Prefer generics on define<T> to avoid verbose type predicates
-const isNonEmptyString = define<string>(
-  (value) => isString(value) && value.length > 0
-);
+const isBoolean = define<boolean>((value) => typeof value === 'boolean');
 
-isNonEmptyString('foo'); // true
-isNonEmptyString(''); // false`;
+isBoolean(false); // true
+isBoolean('false'); // false`;
 
 const sampleCoercion = `import { define } from 'is-kit';
 
@@ -47,8 +44,8 @@ export default function DefinePage() {
         <Stack gap='xs'>
           <Heading variant='h1'>define</Heading>
           <Paragraph>
-            Wrap a predicate to brand it as a guard for composition and
-            inference stability.
+            Create a Guard from a callback that accepts every value of the
+            declared type and rejects values outside it.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
