@@ -5,7 +5,8 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
-  rmSync
+  rmSync,
+  writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -58,6 +59,81 @@ const run = (command, args, cwd = consumerDirectory) =>
     stdio: 'inherit'
   });
 
+const declarationProjects = () => {
+  const producer = join(consumerDirectory, 'producer');
+  const downstream = join(consumerDirectory, 'downstream');
+  mkdirSync(producer);
+  mkdirSync(downstream);
+
+  const producerSource = readFileSync(
+    join(fixtureDirectory, 'declaration-producer.ts'),
+    'utf8'
+  );
+  const downstreamSource = readFileSync(
+    join(fixtureDirectory, 'declaration-downstream.ts'),
+    'utf8'
+  );
+
+  // Both public resolution modes select index.d.ts. Give the packed .d.mts
+  // bundle a package name so it can also be tested through package resolution.
+  const esmBundle = join(
+    consumerDirectory,
+    'node_modules',
+    'is-kit-esm-bundle'
+  );
+  mkdirSync(esmBundle);
+  copyFileSync(
+    join(consumerDirectory, 'node_modules', 'is-kit', 'dist', 'index.d.mts'),
+    join(esmBundle, 'index.d.mts')
+  );
+  writeFileSync(
+    join(esmBundle, 'package.json'),
+    JSON.stringify({ name: 'is-kit-esm-bundle', types: './index.d.mts' })
+  );
+  const variants = [
+    ['public-esm.mts', 'is-kit'],
+    ['public-cjs.cts', 'is-kit'],
+    ['bundled-esm.mts', 'is-kit-esm-bundle']
+  ];
+  for (const [file, packageImport] of variants) {
+    const module = file.replace(/ts$/, 'js');
+    writeFileSync(
+      join(producer, file),
+      producerSource.replaceAll("'is-kit'", `'${packageImport}'`)
+    );
+    writeFileSync(
+      join(downstream, file),
+      downstreamSource
+        .replaceAll("'is-kit'", `'${packageImport}'`)
+        .replace('../declarations/checks.js', `../declarations/${module}`)
+    );
+  }
+
+  const files = variants.map(([file]) => file);
+  writeFileSync(
+    join(producer, 'tsconfig.json'),
+    JSON.stringify({
+      extends: '../tsconfig.json',
+      compilerOptions: {
+        noEmit: false,
+        declaration: true,
+        emitDeclarationOnly: true,
+        outDir: '../declarations'
+      },
+      files
+    })
+  );
+  writeFileSync(
+    join(downstream, 'tsconfig.json'),
+    JSON.stringify({ extends: '../tsconfig.json', files })
+  );
+  return [
+    'tsconfig.json',
+    'producer/tsconfig.json',
+    'downstream/tsconfig.json'
+  ];
+};
+
 try {
   mkdirSync(packageDirectory, { recursive: true });
   mkdirSync(consumerDirectory, { recursive: true });
@@ -93,19 +169,29 @@ try {
     )
   ).version;
 
+  const projects = declarationProjects();
+  const compiler = join(
+    consumerDirectory,
+    'node_modules',
+    'typescript',
+    'bin',
+    'tsc'
+  );
   for (const exactOptionalPropertyTypes of ['true', 'false']) {
-    run(process.execPath, [
-      join(consumerDirectory, 'node_modules', 'typescript', 'bin', 'tsc'),
-      '--project',
-      'tsconfig.json',
-      '--pretty',
-      'false',
-      '--exactOptionalPropertyTypes',
-      exactOptionalPropertyTypes
-    ]);
+    for (const project of projects) {
+      run(process.execPath, [
+        compiler,
+        '--project',
+        project,
+        '--pretty',
+        'false',
+        '--exactOptionalPropertyTypes',
+        exactOptionalPropertyTypes
+      ]);
+    }
 
     console.log(
-      `Published declarations passed with TypeScript ${installedTypescriptVersion} (requested ${typescriptVersionSpec}, exactOptionalPropertyTypes=${exactOptionalPropertyTypes}).`
+      `Packed declarations and ESM/CJS declaration round-trips passed with TypeScript ${installedTypescriptVersion} (requested ${typescriptVersionSpec}, exactOptionalPropertyTypes=${exactOptionalPropertyTypes}).`
     );
   }
 } finally {

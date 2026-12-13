@@ -4,7 +4,10 @@ declare const checkOutput: unique symbol;
  * Boolean check over input A whose success establishes B.
  * The output marker exists only in the type system.
  */
-export type Check<A, B extends A> = ((value: A) => boolean) & {
+export type Check<A, B extends A> = {
+  // WHY: A single callable object lets declaration emit name Check inside
+  // inferred intersections without exposing the private output marker.
+  (value: A): boolean;
   readonly [checkOutput]: B;
 };
 
