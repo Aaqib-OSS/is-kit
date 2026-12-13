@@ -68,14 +68,12 @@ try {
   );
   if (!filename) throw new Error('npm pack did not create a tarball');
 
-  copyFileSync(
-    join(fixtureDirectory, 'consumer.ts'),
-    join(consumerDirectory, 'consumer.ts')
-  );
-  copyFileSync(
-    join(fixtureDirectory, 'tsconfig.json'),
-    join(consumerDirectory, 'tsconfig.json')
-  );
+  for (const fixture of ['consumer.ts', 'check-unions.ts', 'tsconfig.json']) {
+    copyFileSync(
+      join(fixtureDirectory, fixture),
+      join(consumerDirectory, fixture)
+    );
+  }
 
   run('npm', [
     'install',

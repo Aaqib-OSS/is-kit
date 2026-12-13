@@ -14,6 +14,13 @@ import type {
   LastOr,
   RefinementsFromOutputs
 } from './refinement-internals';
+import type {
+  CompatibleEvidence,
+  IncludesCheck,
+  Validator,
+  ValidatorInput,
+  ValidatorSuccess
+} from './check-internals';
 import { isFunction } from './object';
 
 type Evidence<A, B extends A> = Refinement<A, B> | Check<A, B>;
@@ -42,6 +49,20 @@ export function and<A, B extends A, C extends B>(
   precondition: Check<A, B>,
   condition: Evidence<B & NoInfer<B>, C>
 ): Check<A, C>;
+// WHY: Give an inline refinement the union's successful type as context.
+export function and<F extends Validator, C extends ValidatorSuccess<F>>(
+  precondition: F & CompatibleEvidence<F> & IncludesCheck<F>,
+  condition: Refine<ValidatorSuccess<F>, C>
+): Check<ValidatorInput<F>, C>;
+export function and<F extends Validator, G extends Validator>(
+  precondition: F & CompatibleEvidence<F>,
+  condition: G &
+    CompatibleEvidence<G> &
+    IncludesCheck<F | G> &
+    ([NoInfer<ValidatorSuccess<F>>] extends [ValidatorInput<G>]
+      ? unknown
+      : never)
+): Check<ValidatorInput<F>, ValidatorSuccess<F> & ValidatorSuccess<G>>;
 // WHY: A wider second stage may return evidence outside B. The intersection
 // retains the first stage's guarantee, and NoInfer keeps its domain check.
 export function and<A, B extends A, C>(
