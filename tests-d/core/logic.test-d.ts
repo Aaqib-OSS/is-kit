@@ -259,6 +259,10 @@ if (stringWithinUnion(stringOrNumberValue)) {
   expectType<string>(stringOrNumberValue);
 }
 
+// it: takes the guard only in the second call
+// @ts-expect-error: The first call only receives the input type.
+guardIn<string | number>(isString);
+
 // =============================================
 // describe: not
 // =============================================

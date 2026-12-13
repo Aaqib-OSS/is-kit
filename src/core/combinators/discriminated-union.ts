@@ -3,6 +3,7 @@ import { define } from '../define';
 import type { SinglePropertyKey } from '../key-internals';
 import { isFunction, isObject, isPlainObject } from '../object';
 import { isBoolean, isNumberPrimitive, isString, isSymbol } from '../primitive';
+import { assertNoFactoryArguments } from '@/utils/factory-arguments';
 import { hasOwnPropertyKey } from '@/utils/own-properties';
 
 type DiscriminantValue = PropertyKey | boolean;
@@ -393,6 +394,12 @@ const assertBranchKeys = (
  * @returns Predicate narrowing to the union accepted by the branch guards.
  */
 export function discriminatedUnion<T extends object>() {
+  assertNoFactoryArguments(
+    'discriminatedUnion',
+    'key, values, guards',
+    arguments.length
+  );
+
   return <
     const K extends DiscriminantKey<T>,
     const Values extends readonly DiscriminantValue[],
@@ -432,6 +439,12 @@ export function discriminatedUnion<T extends object>() {
  * @returns Decoder that returns a guarded known member or fallback variant when valid.
  */
 export function discriminatedUnionWithFallback<T extends object>() {
+  assertNoFactoryArguments(
+    'discriminatedUnionWithFallback',
+    'key, values, guards, fallback',
+    arguments.length
+  );
+
   return <
     const K extends DiscriminantKey<T>,
     const Values extends readonly DiscriminantValue[],

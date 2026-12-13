@@ -146,6 +146,10 @@ expectType<
 >(isTextContent);
 expectAssignable<Predicate<Readonly<Content>>>(isTextContent);
 
+// it: takes the fields only in the second call
+// @ts-expect-error: The first call only receives the target type.
+typedStruct<User>({ id: isString, name: isString });
+
 // =============================================
 // describe: public type exports
 // =============================================

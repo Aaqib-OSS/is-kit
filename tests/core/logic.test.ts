@@ -420,6 +420,30 @@ describe('guardIn', () => {
     expect(guard).toHaveBeenCalledTimes(1);
     expect(guard.mock.calls[0][0]).toBe(input);
   });
+
+  it.each<[string, unknown[]]>([
+    ['a guard', [isString]],
+    ['an explicit undefined', [undefined]]
+  ])('throws when guardIn receives %s', (_, args) => {
+    // WHY: Plain JavaScript can call the factory with arguments its declared
+    // signature rejects.
+    const untypedGuardIn = guardIn as unknown as (
+      ...args: unknown[]
+    ) => unknown;
+    const call = () => untypedGuardIn(...args);
+
+    expect(call).toThrow(TypeError);
+    expect(call).toThrow(
+      'guardIn takes no arguments. Call it as guardIn()(guard).'
+    );
+  });
+
+  it('leaves the returned refinement free of the check', () => {
+    const inUnknown = guardIn<unknown>()(isString);
+
+    // WHY: `filter` passes the index and the array as extra arguments.
+    expect(['x', 1, 'y'].filter(inUnknown)).toEqual(['x', 'y']);
+  });
 });
 
 describe('not', () => {

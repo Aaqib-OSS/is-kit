@@ -627,3 +627,24 @@ discriminatedUnion<Event>()('kind', ['click', 'scroll'], {
   click: isScrollEvent,
   scroll: isScrollEvent
 });
+
+// it: takes the branch arguments only in the second call
+const firstCallValues = ['click', 'scroll'] as const;
+const firstCallGuards = { click: isClickEvent, scroll: isScrollEvent };
+const firstCallFallback = {
+  tag: 'unknown',
+  create: (input: unknown) => ({ input })
+};
+discriminatedUnion<Event>(
+  // @ts-expect-error: The first call only receives the target type.
+  'kind',
+  firstCallValues,
+  firstCallGuards
+);
+discriminatedUnionWithFallback<Event>(
+  // @ts-expect-error: The first call only receives the target type.
+  'kind',
+  firstCallValues,
+  firstCallGuards,
+  firstCallFallback
+);

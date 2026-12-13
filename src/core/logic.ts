@@ -22,6 +22,7 @@ import type {
   ValidatorSuccess
 } from './check-internals';
 import { isFunction } from './object';
+import { assertNoFactoryArguments } from '@/utils/factory-arguments';
 
 type Evidence<A, B extends A> = Refinement<A, B> | Check<A, B>;
 
@@ -197,6 +198,8 @@ export function or(
  */
 export function guardIn<A>(): <T extends A>(guard: Guard<T>) => Refine<A, T>;
 export function guardIn<A>(): <T extends A>(guard: Guard<T>) => Refine<A, T> {
+  assertNoFactoryArguments('guardIn', 'guard', arguments.length);
+
   return <T extends A>(guard: Guard<T>): Refine<A, T> =>
     (input: A): input is T =>
       guard(input);

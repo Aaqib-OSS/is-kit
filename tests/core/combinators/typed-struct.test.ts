@@ -78,4 +78,40 @@ describe('typedStruct', () => {
     expect(guard({})).toBe(false);
     expect(guard({ toString: 1 })).toBe(false);
   });
+
+  it.each<[string, unknown[]]>([
+    ['its fields', [{ id: isString, name: isString }]],
+    [
+      'its fields and options',
+      [{ id: isString, name: isString }, { exact: true }]
+    ],
+    ['an explicit undefined', [undefined]]
+  ])('throws when typedStruct receives %s', (_, args) => {
+    // WHY: Plain JavaScript can call the factory with arguments its declared
+    // signature rejects.
+    const untypedTypedStruct = typedStruct as unknown as (
+      ...args: unknown[]
+    ) => unknown;
+    const call = () => untypedTypedStruct(...args);
+
+    expect(call).toThrow(TypeError);
+    expect(call).toThrow(
+      'typedStruct takes no arguments. Call it as typedStruct()(fields).'
+    );
+  });
+
+  it('leaves the returned guard free of the check', () => {
+    const isUser = typedStruct<User>()({
+      id: isString,
+      name: isString,
+      age: optionalKey(isNumber)
+    });
+    const inputs: unknown[] = [
+      { id: 'u1', name: 'Ada' },
+      { id: 1, name: 'Ada' }
+    ];
+
+    // WHY: `filter` passes the index and the array as extra arguments.
+    expect(inputs.filter(isUser)).toEqual([{ id: 'u1', name: 'Ada' }]);
+  });
 });

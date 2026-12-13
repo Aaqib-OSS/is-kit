@@ -618,3 +618,82 @@ describe('discriminatedUnion', () => {
     expect(isSafeProtoEvent({ kind: '__proto__', value: 'safe' })).toBe(true);
   });
 });
+
+describe('discriminatedUnion factory call', () => {
+  type Event =
+    | { kind: 'click'; x: number; y: number }
+    | { kind: 'scroll'; delta: number };
+
+  const guards = {
+    click: typedStruct<Extract<Event, { kind: 'click' }>>()({
+      kind: (value): value is 'click' => value === 'click',
+      x: isNumber,
+      y: isNumber
+    }),
+    scroll: typedStruct<Extract<Event, { kind: 'scroll' }>>()({
+      kind: (value): value is 'scroll' => value === 'scroll',
+      delta: isNumber
+    })
+  };
+  const fallback = { tag: 'unknown', create: (input: unknown) => ({ input }) };
+  // WHY: Plain JavaScript can call the factories with arguments their
+  // declared signatures reject.
+  const untypedDiscriminatedUnion = discriminatedUnion as unknown as (
+    ...args: unknown[]
+  ) => unknown;
+  const untypedDiscriminatedUnionWithFallback =
+    discriminatedUnionWithFallback as unknown as (
+      ...args: unknown[]
+    ) => unknown;
+
+  it.each<[string, unknown[]]>([
+    ['its branch arguments', ['kind', ['click', 'scroll'], guards]],
+    ['one argument', ['kind']],
+    ['an explicit undefined', [undefined]]
+  ])('throws when discriminatedUnion receives %s', (_, args) => {
+    const call = () => untypedDiscriminatedUnion(...args);
+
+    expect(call).toThrow(TypeError);
+    expect(call).toThrow(
+      'discriminatedUnion takes no arguments. Call it as discriminatedUnion()(key, values, guards).'
+    );
+  });
+
+  it.each<[string, unknown[]]>([
+    ['its branch arguments', ['kind', ['click', 'scroll'], guards, fallback]],
+    ['one argument', ['kind']],
+    ['an explicit undefined', [undefined]]
+  ])('throws when discriminatedUnionWithFallback receives %s', (_, args) => {
+    const call = () => untypedDiscriminatedUnionWithFallback(...args);
+
+    expect(call).toThrow(TypeError);
+    expect(call).toThrow(
+      'discriminatedUnionWithFallback takes no arguments. Call it as discriminatedUnionWithFallback()(key, values, guards, fallback).'
+    );
+  });
+
+  it('leaves the returned guard and decoder free of the check', () => {
+    const isEvent = discriminatedUnion<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      guards
+    );
+    const classifyEvent = discriminatedUnionWithFallback<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      guards,
+      { tag: 'unknown', create: (input) => ({ input }) }
+    );
+    const inputs: unknown[] = [
+      { kind: 'click', x: 1, y: 2 },
+      { kind: 'hover' }
+    ];
+
+    // WHY: `filter` and `map` pass the index and the array as extra arguments.
+    expect(inputs.filter(isEvent)).toEqual([{ kind: 'click', x: 1, y: 2 }]);
+    expect(inputs.map(classifyEvent)).toEqual([
+      { valid: true, value: { kind: 'click', x: 1, y: 2 } },
+      { valid: true, value: { kind: 'unknown', input: { kind: 'hover' } } }
+    ]);
+  });
+});
