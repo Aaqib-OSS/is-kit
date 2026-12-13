@@ -6,22 +6,22 @@ version.
 
 ## Decision table
 
-| Need                                            | Prefer                                                                               |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Primitive or platform value                     | Existing `isString`, `isNumber`, `isBoolean`, `isDate`, `isError`, and similar guard |
-| Exact primitive literal                         | `equals(value)` or `oneOfValues(...)`                                                |
-| Union of guarded types                          | `or(...)`                                                                            |
-| Base guard plus one refinement                  | `and(base, refinement)`                                                              |
-| Base guard plus multiple narrowing steps        | `andAll(base, ...steps)`                                                             |
-| Reusable negation                               | `not(guard)`                                                                         |
-| Accept `null`, `undefined`, or both             | `nullable`, `optional`, or `nullish`                                                 |
-| Direct `null \| undefined` check                | `isNil`                                                                              |
-| Direct non-nullish check or nullish filtering   | `isNotNil`                                                                           |
-| Custom guard from an `unknown` runtime check    | `define<T>(check)`                                                                   |
-| Boolean condition over an already narrowed type | `predicateToRefine<T>(check)`                                                        |
-| Homogeneous array, record, set, or map          | Matching collection combinator                                                       |
-| Fixed tuple                                     | `tupleOf(...)`                                                                       |
-| Object payload                                  | `struct(...)` or `typedStruct<T>()(...)`                                             |
+| Need                                          | Prefer                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Primitive or platform value                   | Existing `isString`, `isNumber`, `isBoolean`, `isDate`, `isError`, and similar guard |
+| Exact primitive literal                       | `equals(value)` or `oneOfValues(...)`                                                |
+| Union of guarded types                        | `or(...)`                                                                            |
+| Base guard plus one refinement                | `and(base, refinement)`                                                              |
+| Base guard plus multiple narrowing steps      | `andAll(base, ...steps)`                                                             |
+| Reusable negation                             | `not(guard)`                                                                         |
+| Accept `null`, `undefined`, or both           | `nullable`, `optional`, or `nullish`                                                 |
+| Direct `null \| undefined` check              | `isNil`                                                                              |
+| Direct non-nullish check or nullish filtering | `isNotNil`                                                                           |
+| Custom Guard identifying exactly type `T`     | `define<T>(check)`                                                                   |
+| Boolean constraint on values of a known type  | `constraint(check)`, with `and` when a Guard should run first                        |
+| Homogeneous array, record, set, or map        | Matching collection combinator                                                       |
+| Fixed tuple                                   | `tupleOf(...)`                                                                       |
+| Object payload                                | `struct(...)` or `typedStruct<T>()(...)`                                             |
 
 ## Reuse before composition
 
@@ -51,32 +51,41 @@ isNumberPrimitive(Infinity); // true
 
 ## Logical composition
 
-Create reusable unions and refinements with combinators so inference survives
-reuse.
+Use type predicates for reusable Guards and Refinements when both branches
+match the declared type. A callback passed to `predicateToRefine` must satisfy
+the same contract. For value constraints, use a Check and read successful
+evidence from `safeParse` or `safeParseWith`. A Check call alone leaves the
+input type intact in both branches.
 
 ```ts
-import { and, isNumber, isString, or, predicateToRefine } from 'is-kit';
-
-export const isIdentifier = or(isString, isNumber);
-
-export const isNonEmptyString = and(
+import {
+  and,
+  constraint,
+  isNumberPrimitive,
   isString,
-  predicateToRefine<string>((value) => value.length > 0)
+  or,
+  safeParseWith
+} from 'is-kit';
+
+export const isIdentifier = or(isString, isNumberPrimitive);
+
+const nonempty = and(
+  isString,
+  constraint((value: string) => value.length > 0)
 );
+export const parseNonempty = safeParseWith(nonempty);
 ```
 
-Use `define<T>` when the complete runtime check starts from `unknown`:
+Use `define<T>` to identify exactly `T` from `unknown`:
 
 ```ts
-import { define, isString } from 'is-kit';
+import { define } from 'is-kit';
 
-export const isSlug = define<string>(
-  (value) => isString(value) && /^[a-z0-9-]+$/.test(value)
-);
+export const isBoolean = define<boolean>((value) => typeof value === 'boolean');
 ```
 
-Do not write a type-predicate annotation solely to convince TypeScript that an
-unchecked boolean function is a guard.
+Use Checks with `and`, `safeParse`, and `safeParseWith`. For `andAll`, `or`,
+`not`, `struct`, and `arrayOf`, supply Guards or compatible Refinements.
 
 ## Nullability
 

@@ -9,8 +9,15 @@ data transformations, or a schema-first workflow.
 
 ## Usage Rules
 
-- Build reusable custom guards with `define<T>(...)` instead of writing
-  standalone type-predicate functions by hand.
+- Use `define<T>(...)` for a custom Guard only when the callback accepts
+  every value of type `T` and rejects values outside it. A Refinement applies
+  the same two-sided contract within a known input domain. Use
+  `predicateToRefine` only when its callback satisfies that contract.
+- Use `constraint` and `and` for reusable value constraints, such as a
+  nonempty string or numeric range. The resulting Check returns a boolean
+  and leaves the input type intact. Read successful evidence from
+  `safeParse` or `safeParseWith`. Apply constraints after shape or collection
+  validation since `struct` and `arrayOf` take type predicates.
 - Prefer `is-kit` combinators over hand-written boolean composition when
   combining existing guards.
 - Use `or(isA, isB)` instead of `(value) => isA(value) || isB(value)` when the
@@ -30,41 +37,39 @@ data transformations, or a schema-first workflow.
 ```ts
 import {
   and,
+  constraint,
   define,
   isNil,
   isNotNil,
-  isNumber,
+  isNumberPrimitive,
   isString,
   nullish,
   or,
-  predicateToRefine
+  safeParse
 } from 'is-kit';
 
-const isId = or(isString, isNumber);
+const isId = or(isString, isNumberPrimitive);
 const isMaybeName = nullish(isString);
 const presentNames = ['Ada', null, undefined].filter(isNotNil);
-const isSlug = define<string>(
-  (value) => isString(value) && /^[a-z0-9-]+$/.test(value)
-);
-const isPositiveNumber = and(
-  isNumber,
-  predicateToRefine<number>((value) => value > 0)
+const isBoolean = define<boolean>((value) => typeof value === 'boolean');
+const positive = and(
+  isNumberPrimitive,
+  constraint((value: number) => value > 0)
 );
 
-declare const value: unknown;
-
-if (isNil(value)) {
-  return;
+function readPositive(value: unknown) {
+  if (isNil(value)) return;
+  const result = safeParse(positive, value);
+  return result.valid ? result.value : undefined;
 }
 ```
 
-## Avoid
+For one-off conditions, use ordinary narrowing followed by the condition:
 
 ```ts
-declare const value: unknown;
+import { isString } from 'is-kit';
 
-const isId = (value: unknown) => isString(value) || isNumber(value);
-const isMaybeName = (value: unknown) => value == null || isString(value);
-const isSlug = (value: unknown): value is string =>
-  isString(value) && /^[a-z0-9-]+$/.test(value);
+function acceptsSlug(input: unknown): boolean {
+  return isString(input) && /^[a-z0-9-]+$/.test(input);
+}
 ```

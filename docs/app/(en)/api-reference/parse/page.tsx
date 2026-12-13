@@ -35,6 +35,31 @@ function describe(input: number | string) {
   return String(input); // input is still number | string
 }`;
 
+const unionSample = `import { and, constraint, isNumberPrimitive, isString, safeParse, safeParseWith } from 'is-kit';
+
+const positive = and(
+  isNumberPrimitive,
+  constraint((value: number) => value > 0)
+);
+const nonempty = and(isString, constraint((value: string) => value.length > 0));
+
+function parseSelected(wantNumber: boolean, input: unknown) {
+  const selected = wantNumber ? positive : nonempty;
+  return safeParse(selected, input); // ParseResult<number | string>
+}
+
+function makeParser(wantNumber: boolean) {
+  const selected = wantNumber ? positive : isString;
+  return safeParseWith(selected); // (input: unknown) => ParseResult<number | string>
+}
+
+function parseWithinSharedDomain(useNumericCheck: boolean, input: number) {
+  const selected = useNumericCheck
+    ? constraint((value: number) => value > 0)
+    : constraint((value: number | string) => value !== '');
+  return safeParse(selected, input); // ParseResult<number>
+}`;
+
 const errorBoundarySample = `// Malformed JSON: JSON.parse fails, the error is caught.
 safeJsonParse('{"broken":', isUser);
 // { valid: false }
@@ -64,20 +89,33 @@ export default function ParsePage() {
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
-          <Heading variant='h2'>Reusable parsers with checks</Heading>
+          <Heading variant='h2'>Parse with a Check</Heading>
           <Paragraph>
-            <code>safeParseWith</code> accepts a <code>Check&lt;A, B&gt;</code>{' '}
-            and returns a parser that accepts <code>A</code>. When{' '}
-            <code>result.valid</code> is true, <code>result.value</code> has
-            type <code>B</code>.
-          </Paragraph>
-          <Paragraph>
-            Use <code>and</code> with <code>constraint</code> to check that a
-            number is positive. A negative number can fail this check, so the
-            original input keeps its type in both branches.
+            With a <code>Check&lt;A, B&gt;</code>, <code>safeParse</code>{' '}
+            validates one input of type <code>A</code> and{' '}
+            <code>safeParseWith</code> builds a reusable parser that accepts{' '}
+            <code>A</code>. When <code>result.valid</code> is true,{' '}
+            <code>result.value</code> has type <code>B</code>. The value is the
+            original input, without transformation or coercion.
           </Paragraph>
         </Stack>
         <CodeBlock code={checkSample} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Parse with validator unions</Heading>
+          <Paragraph>
+            When a validator is chosen at runtime, both helpers support
+            compatible unions that contain a Check. The input must be accepted
+            by every alternative, so the input domain is their intersection.
+            Successful evidence is the union of the alternatives&apos;
+            successful types, restricted to that shared domain. In the last
+            example both alternatives accept numbers, and only one accepts
+            strings, so the shared input and the successful value are both typed
+            as <code>number</code>.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={unionSample} language='ts' />
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>

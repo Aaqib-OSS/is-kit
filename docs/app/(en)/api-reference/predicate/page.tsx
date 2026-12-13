@@ -3,6 +3,8 @@ import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
 import { Stack } from '@/components/ui/stack';
+import { TextLink } from '@/components/ui/text-link';
+import { GUIDE_PATHS } from '@/constants/guides';
 import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.predicate);
@@ -25,94 +27,117 @@ describe(-1); // 'Not positive'
 safeParse(positive, Infinity); // { valid: true, value: Infinity }
 safeParse(positiveFinite, Infinity); // { valid: false }`;
 
-const sample = `import { predicateToRefine, and, isNumber } from 'is-kit';
+const refinementSample = `import type { Refinement } from 'is-kit';
 
-const isPositive = predicateToRefine<number>((n) => n > 0);
-const isPositiveNumber = and(isNumber, isPositive);
-isPositiveNumber(3); // true
+type State = { status: 'ready'; data: string } | { status: 'loading' };
+type Ready = Extract<State, { status: 'ready' }>;
 
-const isEvenBool = (n: number) => n % 2 === 0;
-const isEvenRefine = predicateToRefine<number>(isEvenBool);
+const isReady: Refinement<State, Ready> = (state): state is Ready =>
+  state.status === 'ready';`;
 
-const isEvenNumber = and(isNumber, isEvenRefine);
-isEvenNumber(3); // false
-isEvenNumber(4); // true`;
+const declarationSample = `import { and, constraint, isNumberPrimitive, type Check } from 'is-kit';
 
-const sampleTrueRefinement = `import { and, isNumber } from 'is-kit';
+function withLabel<F extends object>(fn: F, label: string) {
+  return Object.assign(fn, { label });
+}
 
-// True refinement (branded type) — the type actually narrows
-type Positive = number & { readonly __brand: 'Positive' };
-
-const isPositive = (n: number): n is Positive => n > 0;
-
-const isPositiveNumber = and(isNumber, isPositive);
-// (x: unknown) => x is Positive
-
-function sqrtOfPositive(n: Positive): number { return Math.sqrt(n); }
-
-const maybeNumber: unknown = 9;
-if (isPositiveNumber(maybeNumber)) {
-  sqrtOfPositive(maybeNumber); // OK — narrowed to Positive
-}`;
+const positive = and(isNumberPrimitive, constraint((n: number) => n > 0));
+export const labeledPositive: Check<unknown, number> & { label: string } =
+  withLabel(positive, 'positive');`;
 
 export default function PredicatePage() {
   return (
     <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.predicate}>
       <Stack variant='section' gap='md'>
-        <Stack gap='xs'>
-          <Heading variant='h1'>predicate</Heading>
-          <Paragraph>
-            Compose boolean conditions with type evidence from guards.
-          </Paragraph>
-        </Stack>
+        <Heading variant='h1'>predicate</Heading>
+        <Paragraph>
+          Use a Guard to validate unknown input and a Refinement to narrow a
+          known input domain. Use a Check for a runtime constraint that can
+          reject values of the successful type. See the{' '}
+          <TextLink href={`${GUIDE_PATHS.bestPractices}#value-constraints`}>
+            value constraints and migration guide
+          </TextLink>
+          .
+        </Paragraph>
       </Stack>
       <Stack variant='section' gap='md'>
-        <Heading variant='h2'>Success-oriented checks</Heading>
+        <Heading variant='h2'>constraint and Check</Heading>
         <Paragraph>
-          Use <code>constraint</code> for a condition on values of a known type.
-          It returns a boolean <code>Check&lt;A, A&gt;</code> with the
-          callback&apos;s input type as its successful output bound. A type
-          predicate makes a claim about both success and failure. Calling a
-          check leaves the original input type intact on both branches, since a
-          value of the successful type may fail the condition.
-        </Paragraph>
-        <Paragraph>
-          At runtime, a check is indistinguishable from an ordinary boolean
-          function. Its output marker exists only in TypeScript, and{' '}
-          <code>constraint</code> returns the original function.
+          <code>constraint</code> returns the original boolean callback as a{' '}
+          <code>Check&lt;A, A&gt;</code>, where <code>A</code> is the
+          callback&apos;s input domain. A direct call leaves the input type
+          intact in both branches. Compose with{' '}
+          <TextLink href={API_REFERENCE_PATHS.logic}>and</TextLink> and read the
+          successful value from{' '}
+          <TextLink href={API_REFERENCE_PATHS.parse}>
+            safeParse or safeParseWith
+          </TextLink>
+          . All three support Checks. <code>andAll</code>, <code>or</code>,{' '}
+          <code>not</code>, <code>struct</code>, <code>arrayOf</code>, and{' '}
+          <code>toStandardSchema</code> require type predicates. Apply value
+          constraints separately after validating a shape or collection.
         </Paragraph>
         <CodeBlock code={checkSample} language='ts' />
-        <Paragraph>
-          Binary <code>and</code> composes checks with guards, refinements, or
-          other checks. <code>safeParse</code> and <code>safeParseWith</code>{' '}
-          expose the successful type through <code>result.value</code>. APIs
-          such as <code>andAll</code>, <code>or</code>, <code>not</code>, and{' '}
-          <code>toStandardSchema</code> require guards or refinements. A
-          composed check relies on the success claims of upstream guards and
-          caller-defined refinements. Those claims still need to match what the
-          callbacks verify.
-        </Paragraph>
-        <Paragraph>
-          TypeScript can emit a declaration for a check decorated by a generic
-          helper such as <code>Object.assign</code>. If your build uses{' '}
-          <code>isolatedDeclarations</code>, annotate the export explicitly with
-          its check type and metadata, for example{' '}
-          <code>{'Check<unknown, number> & { label: string }'}</code>.
-        </Paragraph>
       </Stack>
       <Stack variant='section' gap='md'>
-        <Heading variant='h2'>Predicate refinements</Heading>
-        <CodeBlock code={sample} language='ts' />
+        <Heading variant='h2'>predicateToRefine</Heading>
+        <Paragraph>
+          <code>predicateToRefine&lt;A&gt;(fn)</code> exposes a callback over{' '}
+          <code>A</code> as a <code>Refinement&lt;A, A&gt;</code>. Use it only
+          when the callback satisfies the full two-sided contract. Within{' '}
+          <code>A</code>, every value already has type <code>A</code>, so
+          returning false for any of those values violates the contract. For a
+          narrower subtype, such as a variant of a discriminated union, write a
+          Refinement that identifies exactly that subtype.
+        </Paragraph>
+        <CodeBlock code={refinementSample} language='ts' />
       </Stack>
       <Stack variant='section' gap='md'>
-        <Stack gap='xs'>
-          <Heading variant='h2'>True refinement (brand) example</Heading>
-          <Paragraph className='text-muted-foreground'>
-            When you want the type to actually narrow, define a true refinement
-            on your side (e.g., a branded type) and compose it with and().
-          </Paragraph>
-        </Stack>
-        <CodeBlock code={sampleTrueRefinement} language='ts' />
+        <Heading variant='h2'>Preserve Check evidence</Heading>
+        <Paragraph>
+          If an inline constraint parameter is inferred as <code>unknown</code>,
+          annotate it with its input type, such as{' '}
+          <code>constraint((n: number) =&gt; n &gt; 0)</code>. For an overloaded
+          callback, select one signature with a typed wrapper or a function
+          variable before passing it to <code>constraint</code>.
+        </Paragraph>
+        <Paragraph>
+          Keep the inferred Check type or annotate it as{' '}
+          <code>Check&lt;A, B&gt;</code>. A plain{' '}
+          <code>(value: A) =&gt; boolean</code> annotation erases successful
+          evidence. With ordinary declaration emit, a generic decorator can
+          preserve the inferred Check type. With{' '}
+          <code>isolatedDeclarations</code>, explicitly annotate an exported
+          decorator result and give the exported helper, if any, a return type.
+          Use a callable-preserving decorator like the one below. Object spread
+          creates a plain object, dropping the call signature and potentially
+          causing a declaration emit error.
+        </Paragraph>
+        <CodeBlock code={declarationSample} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md' id='callable-compatibility'>
+        <Heading variant='h2'>Callable compatibility</Heading>
+        <Paragraph>
+          The compatibility policy prioritizes direct calls, composition,
+          re-exports, and forwarding the actual exported functions. For custom
+          adapters, mocks, or dependency injection, define a local interface for
+          the capabilities your application uses. Avoid independently
+          implementing substitutes for the full exported callable types.
+        </Paragraph>
+        <Paragraph>
+          Existing Guard-only substitutes for <code>and</code> and{' '}
+          <code>safeParseWith</code> may be unassignable to the expanded
+          callable types. The <code>safeParse</code> substitution soundness gap
+          also remains open. TypeScript can accept an independently supplied
+          implementation whose successful result contains a string where the
+          Check overload promises a number. The witness uses the substitute.
+          is-kit&apos;s own parser has been verified to return the original
+          value on success. See the{' '}
+          <TextLink href='https://github.com/necoz-oss/is-kit/issues/562#issuecomment-7674238400'>
+            maintainer decision in #562
+          </TextLink>
+          .
+        </Paragraph>
       </Stack>
     </ApiReferenceLayout>
   );

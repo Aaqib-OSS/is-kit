@@ -146,15 +146,19 @@ import { and, define, or } from 'jsr:@nyaomaru/is-kit';
 Start by composing small guards.
 
 ```ts
-import { and, isNumber, isString, or, predicateToRefine } from 'is-kit';
+import { and, constraint, isNumberPrimitive, isString, or } from 'is-kit';
 
-const isId = or(isString, isNumber);
+const isId = or(isString, isNumberPrimitive);
 
-const isPositiveNumber = and(
-  isNumber,
-  predicateToRefine<number>((value) => value > 0)
+const positive = and(
+  isNumberPrimitive,
+  constraint((value: number) => value > 0)
 );
 ```
+
+Here `isId` is a Guard and `positive` is a Check. A Check returns a boolean
+and lets `safeParse` expose the successful type. See the
+[Check and migration guide](https://is-kit.dev/guides/best-practices#value-constraints).
 
 > **Note:** `isNumber` accepts only finite numbers. It rejects `NaN`, `Infinity`,
 > and `-Infinity`, so it is stricter than `typeof value === 'number'`.
@@ -230,61 +234,39 @@ See the [plugin setup and rule reference](https://github.com/nyaomaru/eslint-plu
 
 ## 🧭 Guard Composition Guide
 
-When writing reusable guards with `is-kit`, start from the library primitives:
-use `define` for custom runtime checks, and use logic combinators such as
-`and`, `or`, and `not` when combining existing guards. This keeps the result
-reusable as a named guard and preserves the type-level intent in hover,
-completion, and generated declarations.
+Start from the library primitives. Use `define` for custom Guards whose
+callbacks satisfy the declared type in both branches. Use `and`, `or`, and
+`not` to compose type predicates, and `and` with `constraint` for reusable
+runtime conditions such as slug syntax.
 
 ```ts
 import {
   and,
   define,
   isNil,
-  isNumber,
+  constraint,
+  isNumberPrimitive,
   isString,
   nullish,
   or,
-  predicateToRefine
+  safeParse
 } from 'is-kit';
 
-const isId = or(isString, isNumber);
+const isId = or(isString, isNumberPrimitive);
 const isNullishString = nullish(isString);
 
-const isSlug = define<string>(
-  (value) => isString(value) && /^[a-z0-9-]+$/.test(value)
-);
-
-const isPositiveNumber = and(
-  isNumber,
-  predicateToRefine<number>((value) => value > 0)
+const isBoolean = define<boolean>((value) => typeof value === 'boolean');
+const slug = and(
+  isString,
+  constraint((value: string) => /^[a-z0-9-]+$/.test(value))
 );
 
 isNil(null); // true
 isNil(undefined); // true
 isId('user-1'); // true
 isNullishString(undefined); // true
-isSlug('release-110'); // true
-isPositiveNumber(1); // true
-```
-
-Prefer these forms when generating or reviewing code:
-
-```ts
-declare const value: unknown;
-
-// Prefer
-const isId = or(isString, isNumber);
-const isMaybeName = nullish(isString);
-const isSlug = define<string>(
-  (value) => isString(value) && /^[a-z0-9-]+$/.test(value)
-);
-
-// Avoid
-const isId = (value: unknown) => isString(value) || isNumber(value);
-const isMaybeName = (value: unknown) => value == null || isString(value);
-const isSlug = (value: unknown): value is string =>
-  isString(value) && /^[a-z0-9-]+$/.test(value);
+isBoolean(true); // true
+safeParse(slug, 'release-110'); // { valid: true, value: 'release-110' }
 ```
 
 ### AI agent setup
@@ -325,39 +307,41 @@ See [docs/agent-rules.md](./docs/agent-rules.md) for the installed rules.
 
 If you are new to the library, these are the pieces to remember:
 
-- `define<T>(fn)` turns a boolean check into a typed guard.
+- A `Guard<T>` validates `unknown` with a type predicate. Use `define<T>(fn)` for a custom Guard when the callback satisfies both branches.
 - `lazy(factory)` defers a guard definition so recursive structures can refer to themselves.
-- `predicateToRefine(fn)` upgrades an existing predicate so it can participate in narrowing chains.
+- A `Refinement<A, B>` narrows a known input domain `A` to `B`. Use `predicateToRefine(fn)` only when the callback satisfies the resulting two-sided type predicate.
+- A `Check<A, B>` returns a boolean and carries successful evidence without narrowing the original input. Use `constraint(fn)` for runtime value constraints.
 - `refineKey(key, guard)` carries a child refinement back onto its parent type.
 - `struct({...})` builds an object-shape guard.
-- `safeParse(guard, value)` wraps guard validation in a small tagged result object.
+- `safeParse(validator, value)` exposes successful evidence from a Guard, Refinement, or Check in a tagged result. `safeParseWith(validator)` creates a reusable parser.
 - `assert(guard, value)` throws if the value does not match.
 
 ## ⚒️ Common Usage
 
 ### 1. Create a custom guard
 
-Use `define` when you already know the runtime condition you want.
+Use `define` when the callback identifies exactly the declared type.
 
 ```ts
-import { define, isString } from 'is-kit';
+import { define } from 'is-kit';
 
-const isShortString = define<string>(
-  (value) => isString(value) && value.length <= 3
-);
+const isBoolean = define<boolean>((value) => typeof value === 'boolean');
 ```
 
-### 2. Add refinements to an existing guard
+### 2. Add a value constraint to an existing guard
 
-Use `and` plus `predicateToRefine` when you want a broad guard first and a narrower condition after that.
+Use `and` with `constraint` when a value of the expected type can still fail
+the condition.
 
 ```ts
-import { and, isNumber, predicateToRefine } from 'is-kit';
+import { and, constraint, isString, safeParseWith } from 'is-kit';
 
-const isPositiveNumber = and(
-  isNumber,
-  predicateToRefine<number>((value) => value > 0)
+const shortString = and(
+  isString,
+  constraint((value: string) => value.length <= 3)
 );
+const parseShortString = safeParseWith(shortString);
+parseShortString('yes'); // { valid: true, value: 'yes' }
 ```
 
 ### 3. Compose multiple guards

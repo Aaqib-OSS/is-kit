@@ -161,10 +161,10 @@ const API_CATALOG = [
     href: '/api-reference/predicate',
     section: 'core',
     label: 'predicate',
-    summary: 'Convert boolean predicates to refinements.',
-    seoTitle: 'predicateToRefine — TypeScript Refinements | is-kit',
+    summary: 'Choose between value constraints and type predicates.',
+    seoTitle: 'Checks, Constraints, and Refinements | is-kit',
     seoDescription:
-      'Convert boolean predicates into reusable TypeScript refinements and compose them with type guards for precise narrowing.'
+      'Use constraint for successful evidence and predicateToRefine for callbacks that satisfy a two-sided TypeScript type predicate.'
   },
   {
     id: 'types',

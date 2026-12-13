@@ -86,6 +86,10 @@ CI runs lint, build, unit tests, and type tests on PRs against `main`.
 
 ## Implementation Style Notes
 
+- Keep Guards and Refinements for two-sided type predicates. In examples, use
+  `constraint` with `and` for value restrictions and `safeParse` or
+  `safeParseWith` for successful evidence. Only use `predicateToRefine` if
+  the callback satisfies the resulting two-sided contract.
 - Prefer generics and proper refinements over assertion casts in public APIs.
   - Example (`and`):
     ```ts
