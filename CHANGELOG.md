@@ -8,6 +8,433 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/) and [Sem
 
 ## [Unreleased]
 
+## [v1.18.0] - 2026-12-14
+
+Type guards are great for answering a simple question
+
+> **What type is this value?**
+
+But sometimes, we want to ask a slightly different question
+
+> **Does this value satisfy a particular condition?**
+
+A number can be negative. A string can be empty. A perfectly valid object can still fail a business rule.
+
+With v1.18.0, we're introducing **`Check` and `constraint()`** 🚀🚀🚀
+
+It's a new way to express runtime value constraints without making unintended promises to TypeScript.
+
+### 🐾 1. Why Do We Need Check?
+
+Let's say we want to validate a positive number.
+
+Previously, you might have written something like this:
+
+```ts
+import {
+  and,
+  isNumberPrimitive,
+  predicateToRefine
+} from 'is-kit';
+
+const isPositive = and(
+  isNumberPrimitive,
+  predicateToRefine<number>((n) => n > 0)
+);
+
+function describe(value: number | string) {
+  if (isPositive(value)) {
+    // number
+  } else {
+    // TypeScript thinks this is a string.
+    // But what happens when value is -1?
+  }
+}
+```
+
+A negative number is still a number!
+
+TypeScript's type predicates make promises about both the true and false branches. However, a runtime value constraint doesn't necessarily describe the entire type.
+
+This can lead to what is known as **false-branch unsoundness**.
+
+What if we could keep the successful type information without making a promise about the false branch?
+
+That's where `Check` comes in.
+
+### ✨ 2. Meet `constraint()`
+
+```ts
+import {
+  and,
+  constraint,
+  isNumberPrimitive
+} from 'is-kit';
+
+const positive = and(
+  isNumberPrimitive,
+  constraint((n: number) => n > 0)
+);
+
+// Check<unknown, number>
+
+positive(42);   // true
+positive(-1);   // false
+positive('42'); // false
+```
+
+Unlike a Guard, a Check returns a boolean without narrowing the original input in either branch.
+
+```ts
+function describe(value: number | string) {
+  if (positive(value)) {
+    // number | string
+  } else {
+    // number | string
+  }
+}
+```
+
+So how do we obtain the validated type?
+
+### 📦 3. Successful Evidence with `safeParse()`
+
+`safeParse()` now understands Checks!
+
+```ts
+import { safeParse } from 'is-kit';
+
+const result = safeParse(positive, 42);
+
+if (result.valid) {
+  result.value;
+  // number
+}
+```
+
+```ts
+safeParse(positive, 42);
+// { valid: true, value: 42 }
+
+safeParse(positive, -1);
+// { valid: false }
+```
+
+The successful result carries the validated type, while the original input remains unchanged.
+
+No transformation. No coercion.
+
+Just validation.
+
+#### Reusable Parsers with `safeParseWith()`
+
+You can also turn a Check into a reusable parser.
+
+```ts
+import { safeParseWith } from 'is-kit';
+
+const parsePositive = safeParseWith(positive);
+
+parsePositive(100);
+// { valid: true, value: 100 }
+
+parsePositive(-100);
+// { valid: false }
+```
+
+Define once, reuse anywhere.
+
+### 🧩 4. Small Checks, Bigger Possibilities
+
+Checks can be composed using the existing `and()` API.
+
+#### Guard + Check
+
+```ts
+import {
+  and,
+  constraint,
+  isString
+} from 'is-kit';
+
+const nonempty = and(
+  isString,
+  constraint((s: string) => s.length > 0)
+);
+
+// Check<unknown, string>
+```
+
+#### Check + Check
+
+```ts
+const shortNonempty = and(
+  nonempty,
+  constraint((s: string) => s.length <= 10)
+);
+
+// Check<unknown, string>
+
+safeParse(shortNonempty, 'Winston');
+// { valid: true, value: 'Winston' }
+
+safeParse(shortNonempty, '');
+// { valid: false }
+```
+
+#### Check + Guard
+
+```ts
+import { oneOfValues } from 'is-kit';
+
+const smallNumber = and(
+  positive,
+  oneOfValues(1, 2, 3)
+);
+
+// Check<unknown, 1 | 2 | 3>
+```
+
+Checks also support compatible conditional validator unions, preserving their successful type information.
+
+```ts
+function validate(useNumber: boolean, input: unknown) {
+  const validator = useNumber ? positive : nonempty;
+
+  return safeParse(validator, input);
+  // ParseResult<number | string>
+}
+```
+
+You can choose a validator at runtime without losing its successful type.
+
+### 🐈 5. Real-World Example: Validating a Cat
+
+Let's validate a cat's profile!
+
+```ts
+import {
+  and,
+  constraint,
+  isNumberPrimitive,
+  isString,
+  safeParseWith,
+  struct
+} from 'is-kit';
+
+const isCat = struct({
+  name: isString,
+  age: isNumberPrimitive
+});
+
+type Cat = {
+  name: string;
+  age: number;
+};
+
+const validCat = and(
+  isCat,
+  constraint((cat: Cat) =>
+    cat.name.trim().length > 0 &&
+    Number.isInteger(cat.age) &&
+    cat.age >= 0
+  )
+);
+
+const parseCat = safeParseWith(validCat);
+```
+
+```ts
+parseCat({ name: 'Winston', age: 5 });
+// { valid: true, value: { name: 'Winston', age: 5 } }
+
+parseCat({ name: '', age: 5 });
+// { valid: false }
+
+parseCat({ name: 'Winston', age: -1 });
+// { valid: false }
+```
+
+Here, `struct()` validates the shape of the object, while `constraint()` validates its domain-specific rules.
+
+A cat can have a valid TypeScript type and still fail an application rule.
+
+By separating these responsibilities, we can keep our validation logic small, composable, and explicit.
+
+### 🛡️ 6. Guard or Check?
+
+Guards aren't going anywhere!
+
+is-kit remains a **Guard-first validation library**. Check is an additional, opt-in tool.
+
+| What do you want to do? | Use |
+| --- | --- |
+| Identify a type from unknown input | `Guard<T>` |
+| Narrow a known type to a subtype | `Refinement<A, B>` |
+| Validate a runtime value constraint | `constraint()` |
+| Compose a Guard or Check with a Check | `and()` |
+| Obtain the successful validated value | `safeParse()` |
+| Create a reusable parser | `safeParseWith()` |
+
+For simple, local conditions, ordinary TypeScript narrowing works perfectly well too.
+
+```ts
+if (isNumberPrimitive(input) && input > 0) {
+  // input is number
+}
+```
+
+You don't need to turn every condition into a Check.
+
+And you don't need to migrate your existing Guards when they already satisfy their type-predicate contracts.
+
+Use the smallest tool that fits your problem.
+
+### 🪶 7. Still Small. Still Simple.
+
+We wanted to introduce Check without building an entirely new validation engine.
+
+- Zero new runtime dependencies.
+- No runtime branding.
+- No additional per-input evidence tracking.
+- `constraint()` returns the original callback.
+- Successful parsing preserves the original input.
+- Existing Guard composition remains available.
+- Compatible validator union inference.
+- Declaration emit support for generically decorated Checks.
+
+Our comparative Check benchmarks found no meaningful runtime performance regression within the tested workloads.
+
+More possibilities, without unnecessary complexity.
+
+That's what we want is-kit to be.
+
+### 🔧 8. Better JavaScript Error Messages
+
+This release also improves incorrect factory invocation handling for JavaScript users.
+
+The following factories now throw an actionable `TypeError` when arguments are incorrectly passed to their first call:
+
+- `discriminatedUnion()`
+- `discriminatedUnionWithFallback()`
+- `typedStruct()`
+- `guardIn()`
+
+For example:
+
+```js
+// Incorrect
+guardIn(isString);
+
+// Correct
+guardIn()(isString);
+```
+
+Previously, the incorrect call could return a function instead of performing the intended validation.
+
+It now immediately throws:
+
+```text
+TypeError: guardIn takes no arguments.
+Call it as guardIn()(guard).
+```
+
+These checks run only during factory creation. The returned validators and their public TypeScript signatures remain unchanged.
+
+Thanks to @noahkhomer18 for the implementation and thorough regression testing!
+
+https://github.com/necoz-oss/is-kit/pull/572
+
+### 📚 9. Clearer Documentation
+
+We've also improved the documentation to help developers and AI coding agents choose the right validation tool.
+
+This includes:
+
+- Guard, Refinement, and Check selection.
+- Migration from arbitrary boolean refinements to Checks.
+- Number primitive discrimination versus finite-number validation.
+- Successful type evidence and declaration emit.
+- Supported composition APIs and known limitations.
+- A shared API reference layout.
+- Improved object Guard documentation.
+
+Explore the guides:
+
+- [Best Practices — Value Constraints](https://is-kit.dev/guides/best-practices#value-constraints)
+- [Predicate API Reference](https://is-kit.dev/api-reference/predicate)
+- [Logic API Reference](https://is-kit.dev/api-reference/logic)
+- [Parsing API Reference](https://is-kit.dev/api-reference/parse)
+
+### ⚠️ Compatibility & Known Limitations
+
+We want to be transparent about what Check can and cannot guarantee.
+
+- Check-aware composition and parsing are currently supported by `and()`, `safeParse()`, and `safeParseWith()`. Other Guard combinators continue to require type predicates.
+- `predicateToRefine()` remains supported. Its callback must satisfy the resulting two-sided type-predicate contract.
+- Independently implemented substitutes for the full exported `and` and `safeParseWith` callable types may require migration. This is an explicitly accepted strict SemVer compatibility exception for this minor release.
+- An independently implemented `safeParse` substitute can still violate the expanded successful-value contract. is-kit's actual parser returns the original accepted input.
+- Check evidence must not be copied onto an unrelated callable through structural type manipulation. When decorating a Check, preserve the original validating function.
+
+We recommend forwarding the actual exported functions or defining application-specific interfaces for custom adapters.
+
+Check provides a practical way to improve predicate soundness. It does not eliminate every limitation of TypeScript's type system.
+
+For more details, see the [maintainer compatibility decision](https://github.com/necoz-oss/is-kit/issues/562#issuecomment-7706927627) and the [final release-readiness review](https://github.com/necoz-oss/is-kit/issues/527#issuecomment-7678048578).
+
+### 💚 Thank You, Contributors!
+
+A big thank you to everyone who helped improve is-kit!
+
+- **@noahkhomer18** — improved JavaScript factory invocation safety and regression coverage.
+- **@hasan2733** — introduced a shared API reference layout, making our documentation easier to maintain.
+- **@flaviomartil** — improved the readability of the object Guard documentation.
+
+And thank you to everyone who shared technical feedback, questioned our assumptions, and helped us explore the boundaries of TypeScript's type system.
+
+This feature grew out of those conversations.
+
+We're not trying to build the biggest validation library.
+We're trying to build a small, reliable, and useful one.
+
+**Small. Simple. Useful.**
+
+Happy Type Guarding! 😸💚
+
+### Added
+
+- introduce composable success-oriented checks by @nyaomaru in [#552](https://github.com/necoz-oss/is-kit/pull/552)
+- support success-oriented checks in safeParseWith by @nyaomaru in [#559](https://github.com/necoz-oss/is-kit/pull/559)
+
+### Fixed
+
+- preserve successful evidence for inferred Check unions by @nyaomaru in [#568](https://github.com/necoz-oss/is-kit/pull/568)
+- support declaration emit for generically decorated Checks by @nyaomaru in [#570](https://github.com/necoz-oss/is-kit/pull/570)
+- report incorrect factory invocation clearly in JavaScript by @noahkhomer18 in [#572](https://github.com/necoz-oss/is-kit/pull/572)
+  - Why: Issue #567: fix: report incorrect discriminatedUnion factory invocation clearly in JavaScript
+
+### Changed
+
+- extract shared API reference layout by @hasan2733 in [#553](https://github.com/necoz-oss/is-kit/pull/553)
+
+### Docs
+
+- 1.17.2 by @github-actions[bot] in [#556](https://github.com/necoz-oss/is-kit/pull/556)
+- improve readability of object guard documentation by @flaviomartil in [#558](https://github.com/necoz-oss/is-kit/pull/558)
+- clarify Check usage and predicate soundness guidance by @nyaomaru in [#571](https://github.com/necoz-oss/is-kit/pull/571)
+- clarify remaining Check and predicate soundness limitations by @nyaomaru in [#573](https://github.com/necoz-oss/is-kit/pull/573)
+
+### Chore
+
+- Release: 1.18.0 by @github-actions[bot] in [#575](https://github.com/necoz-oss/is-kit/pull/575)
+
+### New Contributors
+
+* @flaviomartil made their first contribution in https://github.com/necoz-oss/is-kit/pull/558
+
+[v1.18.0]: https://github.com/necoz-oss/is-kit/compare/v1.17.2...v1.18.0
+**Full Changelog**: https://github.com/necoz-oss/is-kit/compare/v1.17.2...v1.18.0
+
 ## [v1.17.2] - 2026-12-12
 
 This release focuses on making runtime validation and TypeScript narrowing more consistent, reliable, and predictable.
@@ -3002,7 +3429,7 @@ if (isGuestOrTrial(input)) {
 - Merge pull request #39 from nyaomaru/chore/update-CHANGELOG (#39)
 - update CHANGELOG (#39)
 
-[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.17.2...HEAD
+[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.18.0...HEAD
 [v1.0.5]: https://github.com/necoz-oss/is-kit/compare/v1.0.4...v1.0.5
 
 ## [1.0.4] - 2025-10-25
