@@ -4,11 +4,15 @@ import { define } from './define';
 import type { SinglePropertyKey } from './key-internals';
 import { isObject } from './object';
 
+// WHY: Only the checked property is claimed. An already-established parent
+// type is preserved by control-flow intersection at the call site, while an
+// explicit generic on the returned predicate cannot introduce unchecked
+// properties for unknown input.
 type EqualsKeyPredicate<K extends PropertyKey, T> = [
   SinglePropertyKey<K>
 ] extends [never]
   ? Predicate<object>
-  : <A extends Record<K, unknown>>(input: unknown) => input is A & Record<K, T>;
+  : Predicate<Record<K, T>>;
 
 // WHY: Control-flow analysis does not preserve the narrowed target of a generic
 // predicate like `F extends Predicate<unknown>` at the call site. Re-expressing
@@ -72,6 +76,9 @@ export function equalsBy<F extends Predicate<unknown>, K>(
  * The guard checks that the input is a non-null object with an own property
  * matching the key. Inherited properties do not match; a missing key never
  * matches, even when `target` is `undefined`.
+ *
+ * Narrowing claims only the checked property. Other properties are preserved
+ * only when they are already part of the input's established type.
  *
  * @param key Property key to compare; singleton literals narrow that property.
  * @param target Value to compare using `Object.is`.
