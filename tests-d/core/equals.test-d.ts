@@ -45,9 +45,8 @@ if (hasKindUser(keyRecordCandidate)) {
 }
 
 // it: does not introduce unchecked properties through an explicit generic
-expectError(
-  hasKindUser<{ kind: unknown; accountId: string }>(keyRecordCandidate)
-);
+// @ts-expect-error: The returned predicate does not accept an explicit generic.
+hasKindUser<{ kind: unknown; accountId: string }>(keyRecordCandidate);
 
 // it: preserves an already established parent type
 declare let parentCandidate: { kind: unknown; accountId: string };
