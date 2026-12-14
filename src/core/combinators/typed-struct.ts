@@ -6,6 +6,7 @@ import type {
   TypedStructShape
 } from '@/types';
 import { createStruct } from './struct';
+import { assertNoFactoryArguments } from '@/utils/factory-arguments';
 
 /**
  * Creates a `struct` builder checked against an existing string-keyed object
@@ -20,6 +21,8 @@ import { createStruct } from './struct';
  * @returns Builder that rejects missing, extra, or incompatible struct fields.
  */
 export function typedStruct<T extends object>() {
+  assertNoFactoryArguments('typedStruct', 'fields', arguments.length);
+
   return <const S extends TypedStructShape<T>>(
     fields: TypedStructFields<T, S>,
     options?: StructOptions
