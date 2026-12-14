@@ -71,16 +71,16 @@ validCircle(shapeCircleValid); // true
 validCircle(shapeCircleNegativeRadius); // false (radius not positive)
 validCircle(shapeRect); // false (not a circle)`;
 
-const sampleOr = `import { or, define, isString, isNumber } from 'is-kit';
+const sampleOr = `import { or, define, isString, isNumberPrimitive } from 'is-kit';
 
 // Predicates are evaluated in the order supplied, and evaluation stops
 // after the first predicate that passes — later predicates are never run.
-const isId = or(isString, isNumber);
-isId('user-1'); // true — isNumber is never called
-isId(123); // true — isString runs first and fails, then isNumber passes
+const isId = or(isString, isNumberPrimitive);
+isId('user-1'); // true — stops at isString
+isId(123); // true — passes isNumberPrimitive
 
 // When no predicate matches, every predicate is evaluated exactly once.
-isId(true); // false — isString and isNumber both run
+isId(true); // false — both predicates run
 
 // An error thrown by an invoked predicate propagates unchanged, and
 // later predicates are not evaluated.

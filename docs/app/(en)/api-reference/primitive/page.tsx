@@ -67,14 +67,9 @@ export default function PrimitivePage() {
         <Stack gap='xs'>
           <Heading variant='h1'>primitive</Heading>
           <Paragraph>
-            Primitive value guards such as string/number/boolean and more.
-            Finite numbers use <code className='mx-1'>isNumber</code> (excludes
-            NaN/±Infinity); use <code className='mx-1'>isNumberPrimitive</code>{' '}
-            when those number values should remain valid, or{' '}
-            <code className='mx-1'>isFiniteNumber</code> to test a value already
-            known to be a number. Use <code className='mx-1'>isPrimitive</code>{' '}
-            to accept any primitive (string, number, boolean, bigint, symbol,
-            undefined, null), <code className='mx-1'>isNil</code> for a focused{' '}
+            Use <code className='mx-1'>isPrimitive</code> to accept any
+            primitive (string, number, boolean, bigint, symbol, undefined,
+            null), <code className='mx-1'>isNil</code> for a focused{' '}
             <code>null | undefined</code> check, and{' '}
             <code className='mx-1'>isNotNil</code> for its generic inverse.
             Numeric helpers are available:{' '}
@@ -87,13 +82,16 @@ export default function PrimitivePage() {
             <code className='mx-1'>isInfiniteNumber</code>.
           </Paragraph>
           <Paragraph>
-            Numeric helpers such as <code>isNumber</code> and{' '}
-            <code>isPositive</code> can reject a <code>number</code>. Their
-            false results do not rule out the number type at runtime. Use{' '}
-            <code>isNumberPrimitive</code> when you need to distinguish numbers
-            from other types, or compose a{' '}
-            <TextLink href={API_REFERENCE_PATHS.predicate}>Check</TextLink> for
-            a numeric constraint.
+            Use <code>isNumberPrimitive</code> to distinguish numbers from other
+            types. It accepts the full number primitive domain, including{' '}
+            <code>NaN</code>, <code>Infinity</code>, and <code>-Infinity</code>.
+            Use <code>isNumber</code> to validate finite numbers, or{' '}
+            <code>isFiniteNumber</code> for a value already known to be a
+            number. Both reject <code>NaN</code> and infinities, so a false
+            result can still leave a number at runtime. Other numeric helpers
+            such as <code>isPositive</code> can also reject numbers. For custom
+            numeric constraints, compose a{' '}
+            <TextLink href={API_REFERENCE_PATHS.predicate}>Check</TextLink>.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />

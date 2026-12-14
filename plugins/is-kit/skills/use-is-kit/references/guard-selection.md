@@ -6,22 +6,35 @@ version.
 
 ## Decision table
 
-| Need                                          | Prefer                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Primitive or platform value                   | Existing `isString`, `isNumber`, `isBoolean`, `isDate`, `isError`, and similar guard |
-| Exact primitive literal                       | `equals(value)` or `oneOfValues(...)`                                                |
-| Union of guarded types                        | `or(...)`                                                                            |
-| Base guard plus one refinement                | `and(base, refinement)`                                                              |
-| Base guard plus multiple narrowing steps      | `andAll(base, ...steps)`                                                             |
-| Reusable negation                             | `not(guard)`                                                                         |
-| Accept `null`, `undefined`, or both           | `nullable`, `optional`, or `nullish`                                                 |
-| Direct `null \| undefined` check              | `isNil`                                                                              |
-| Direct non-nullish check or nullish filtering | `isNotNil`                                                                           |
-| Custom Guard identifying exactly type `T`     | `define<T>(check)`                                                                   |
-| Boolean constraint on values of a known type  | `constraint(check)`, with `and` when a Guard should run first                        |
-| Homogeneous array, record, set, or map        | Matching collection combinator                                                       |
-| Fixed tuple                                   | `tupleOf(...)`                                                                       |
-| Object payload                                | `struct(...)` or `typedStruct<T>()(...)`                                             |
+| Need                                          | Prefer                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| Primitive or platform value                   | Existing `isString`, `isBoolean`, `isDate`, `isError`, and similar guards |
+| Number primitive type discrimination          | `isNumberPrimitive`                                                       |
+| Finite number validation                      | `isNumber`                                                                |
+| Exact primitive literal                       | `equals(value)` or `oneOfValues(...)`                                     |
+| Union of guarded types                        | `or(...)`                                                                 |
+| Base guard plus one refinement                | `and(base, refinement)`                                                   |
+| Base guard plus multiple narrowing steps      | `andAll(base, ...steps)`                                                  |
+| Reusable negation                             | `not(guard)`                                                              |
+| Accept `null`, `undefined`, or both           | `nullable`, `optional`, or `nullish`                                      |
+| Direct `null \| undefined` check              | `isNil`                                                                   |
+| Direct non-nullish check or nullish filtering | `isNotNil`                                                                |
+| Custom Guard identifying exactly type `T`     | `define<T>(check)`                                                        |
+| Boolean constraint on values of a known type  | `constraint(check)`, with `and` when a Guard should run first             |
+| Homogeneous array, record, set, or map        | Matching collection combinator                                            |
+| Fixed tuple                                   | `tupleOf(...)`                                                            |
+| Object payload                                | `struct(...)` or `typedStruct<T>()(...)`                                  |
+
+`isNumberPrimitive` covers the full JavaScript number primitive domain, including
+`NaN`, `Infinity`, and `-Infinity`. `isNumber` rejects all three. A false result
+from `isNumber` can still leave a number at runtime.
+
+```ts
+import { isNumber, isNumberPrimitive } from 'is-kit';
+
+isNumber(Infinity); // false
+isNumberPrimitive(Infinity); // true
+```
 
 ## Reuse before composition
 
@@ -34,20 +47,6 @@ Search in this order:
 
 Do not create aliases whose only purpose is renaming unless the project uses a
 guard boundary or the alias establishes meaningful domain vocabulary.
-
-## Primitive semantics
-
-Confirm semantics instead of choosing by name alone. For example, current
-versions distinguish a finite-number guard from a number-primitive guard that
-also accepts `NaN` and infinities. Select the behavior required by the runtime
-contract.
-
-```ts
-import { isNumber, isNumberPrimitive } from 'is-kit';
-
-isNumber(Infinity); // false
-isNumberPrimitive(Infinity); // true
-```
 
 ## Logical composition
 

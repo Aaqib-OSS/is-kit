@@ -161,8 +161,9 @@ and lets `safeParse` expose the successful type. See the
 [Check and migration guide](https://is-kit.dev/guides/best-practices#value-constraints).
 
 > **Note:** `isNumber` accepts only finite numbers. It rejects `NaN`, `Infinity`,
-> and `-Infinity`, so it is stricter than `typeof value === 'number'`.
-> Use `isNumberPrimitive` when you want the full JavaScript `number` primitive domain.
+> and `-Infinity`, so a false result can still leave a number at runtime.
+> Use `isNumberPrimitive` to distinguish the full JavaScript `number` primitive
+> domain from other types.
 
 You can also refine one property of an already-typed parent value.
 
@@ -349,10 +350,10 @@ parseShortString('yes'); // { valid: true, value: 'yes' }
 Use `or` and `oneOf` to combine smaller guards into readable predicates.
 
 ```ts
-import { oneOf, or, isBoolean, isNumber, isString } from 'is-kit';
+import { oneOf, or, isBoolean, isNumberPrimitive, isString } from 'is-kit';
 
-const isStringOrNumber = or(isString, isNumber);
-const isScalar = oneOf(isString, isNumber, isBoolean);
+const isStringOrNumber = or(isString, isNumberPrimitive);
+const isScalar = oneOf(isString, isNumberPrimitive, isBoolean);
 ```
 
 Use `not(...)` when you want the complement of an existing guard or refinement.

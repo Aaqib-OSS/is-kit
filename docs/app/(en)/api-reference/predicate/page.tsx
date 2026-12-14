@@ -35,6 +35,19 @@ type Ready = Extract<State, { status: 'ready' }>;
 const isReady: Refinement<State, Ready> = (state): state is Ready =>
   state.status === 'ready';`;
 
+const overloadSample = `import { and, constraint, isNumberPrimitive, type Refinement } from 'is-kit';
+
+function isOneOrOther(value: number): value is 1;
+function isOneOrOther(value: unknown): value is 1 | 'other';
+function isOneOrOther(value: unknown): value is 1 | 'other' {
+  return value === 1 || value === 'other';
+}
+
+const positive = and(isNumberPrimitive, constraint((n: number) => n > 0));
+const broad = and(positive, isOneOrOther); // Check<unknown, number>
+const numeric: Refinement<number, 1> = isOneOrOther;
+const onlyOne = and(positive, numeric); // Check<unknown, 1>`;
+
 const declarationSample = `import { and, constraint, isNumberPrimitive, type Check } from 'is-kit';
 
 function withLabel<F extends object>(fn: F, label: string) {
@@ -99,21 +112,41 @@ export default function PredicatePage() {
           annotate it with its input type, such as{' '}
           <code>constraint((n: number) =&gt; n &gt; 0)</code>. For an overloaded
           callback, select one signature with a typed wrapper or a function
-          variable before passing it to <code>constraint</code>.
+          variable before passing it to <code>constraint</code>. When an
+          overloaded second refinement makes <code>and</code> infer broader
+          evidence than expected, select the intended signature with a typed{' '}
+          <code>Refinement</code> variable.
         </Paragraph>
+        <CodeBlock code={overloadSample} language='ts' />
         <Paragraph>
           Keep the inferred Check type or annotate it as{' '}
           <code>Check&lt;A, B&gt;</code>. A plain{' '}
           <code>(value: A) =&gt; boolean</code> annotation erases successful
-          evidence. With ordinary declaration emit, a generic decorator can
-          preserve the inferred Check type. With{' '}
+          evidence. To add metadata, decorate the original validator with{' '}
+          <code>{"Object.assign(positive, { label: 'positive' })"}</code>. This
+          preserves the validating callable. With{' '}
           <code>isolatedDeclarations</code>, explicitly annotate an exported
-          decorator result and give the exported helper, if any, a return type.
-          Use a callable-preserving decorator like the one below. Object spread
-          creates a plain object, dropping the call signature and potentially
-          causing a declaration emit error.
+          decorator result and give an exported helper a return type.
         </Paragraph>
         <CodeBlock code={declarationSample} language='ts' />
+        <Paragraph>
+          Check evidence exists only in TypeScript. The private unique symbol
+          prevents ordinary direct assignment of a plain boolean callback to a
+          Check. Structural typing still allows object spread to preserve the
+          phantom property type while dropping the original call signature.
+        </Paragraph>
+        <Paragraph>
+          Transferring that evidence to a different callable is unsupported. In
+          the{' '}
+          <TextLink href='https://github.com/necoz-oss/is-kit/blob/52eb7732b123f7a3ed2b143ffe0d693558477948/research/v1.18.0-final-release/phantom-metadata.ts'>
+            reproduction
+          </TextLink>
+          , <code>{'Object.assign(ordinary, { ...positive })'}</code> attaches
+          numeric evidence to a function that always returns true. TypeScript
+          infers <code>ParseResult&lt;number&gt;</code> for{' '}
+          <code>safeParse</code>, even though the runtime result succeeds with
+          the input string.
+        </Paragraph>
       </Stack>
       <Stack variant='section' gap='md' id='callable-compatibility'>
         <Heading variant='h2'>Callable compatibility</Heading>
@@ -130,9 +163,9 @@ export default function PredicatePage() {
           callable types. The <code>safeParse</code> substitution soundness gap
           also remains open. TypeScript can accept an independently supplied
           implementation whose successful result contains a string where the
-          Check overload promises a number. The witness uses the substitute.
-          is-kit&apos;s own parser has been verified to return the original
-          value on success. See the{' '}
+          Check overload promises a number. is-kit&apos;s own parser returns the
+          original value on success. The callable compatibility break remains an
+          acknowledged strict SemVer exception for v1.18.0. See the{' '}
           <TextLink href='https://github.com/necoz-oss/is-kit/issues/562#issuecomment-7674238400'>
             maintainer decision in #562
           </TextLink>
