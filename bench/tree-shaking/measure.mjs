@@ -9,6 +9,9 @@
  *   node bench/tree-shaking/measure.mjs --package current
  *   node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package current
  *   node bench/tree-shaking/measure.mjs --package current --json --write
+ *
+ * `--write` saves a local gitignored `results.json` for inspection. Prefer
+ * re-running the harness over committing generated snapshots.
  */
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -259,7 +262,7 @@ const results = {
     reproduction: [
       'pnpm --dir tests/tree-shaking install --frozen-lockfile',
       'pnpm build',
-      'node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package main-before --package current --json --write'
+      'node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package main-before --package current --json'
     ]
   },
   packages: []

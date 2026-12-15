@@ -10,3 +10,7 @@ docs/public/api
 docs/.next
 docs/.vercel
 docs/next-env.d.ts
+
+# Local tree-shaking measurement / one-off compatibility snapshots (#569)
+bench/tree-shaking/results.json
+bench/tree-shaking/api-compatibility.json
