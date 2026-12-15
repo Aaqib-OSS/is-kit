@@ -1,0 +1,707 @@
+{
+  "meta": {
+    "measuredAt": "2026-12-15T16:35:16.271Z",
+    "candidateCommit": "3db03538c6fd1555de9d3be07d6d955b8db64eec",
+    "preChangeMain": "f899ece6e606095361ee4baf63e2d4e22a1b4186",
+    "fixturesDir": "bench/tree-shaking/fixtures",
+    "gzipLevel": 9,
+    "bundlers": {
+      "esbuild": {
+        "version": "0.25.0",
+        "effectiveOptions": {
+          "bundle": true,
+          "format": "esm",
+          "target": "es2020",
+          "platform": "browser",
+          "write": false,
+          "logLevel": "silent",
+          "treeShaking": true,
+          "minify": "(varied: false | true)"
+        }
+      },
+      "rolldown": {
+        "version": "1.0.0-beta.27",
+        "effectiveOptions": {
+          "input": {
+            "treeshake": true
+          },
+          "output": {
+            "format": "es",
+            "minify": "(varied: false | true)"
+          },
+          "note": "No target or platform configured; Rolldown defaults apply."
+        }
+      }
+    },
+    "reproduction": [
+      "pnpm --dir tests/tree-shaking install --frozen-lockfile",
+      "pnpm build",
+      "node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package main-before --package current --json --write"
+    ]
+  },
+  "packages": [
+    {
+      "id": "v1.17.2",
+      "note": "published is-kit@1.17.2",
+      "installedVersion": "1.17.2",
+      "tarball": "is-kit-1.17.2.tgz",
+      "tarballSha256": "1a012d3334c0ec736903303d0a1906aeed44f92ee48061b0d888a61f0a7008ff",
+      "packageExports": {
+        ".": {
+          "types": "./dist/index.d.ts",
+          "import": "./dist/index.mjs",
+          "require": "./dist/index.js"
+        }
+      },
+      "dependencies": {},
+      "sideEffects": false,
+      "workloads": {
+        "and": {
+          "sourceFile": "bench/tree-shaking/fixtures/and.mjs",
+          "esbuild": {
+            "unminified": 5806,
+            "minified": 2410,
+            "gzipUnmin": 1618,
+            "gzipMin": 1045
+          },
+          "rolldown": {
+            "unminified": 12368,
+            "minified": 2381,
+            "gzipUnmin": 3116,
+            "gzipMin": 1026
+          }
+        },
+        "array-of": {
+          "sourceFile": "bench/tree-shaking/fixtures/array-of.mjs",
+          "esbuild": {
+            "unminified": 6075,
+            "minified": 2520,
+            "gzipUnmin": 1700,
+            "gzipMin": 1093
+          },
+          "rolldown": {
+            "unminified": 13109,
+            "minified": 2493,
+            "gzipUnmin": 3402,
+            "gzipMin": 1069
+          }
+        },
+        "broader-exports": {
+          "sourceFile": "bench/tree-shaking/fixtures/broader-exports.mjs",
+          "esbuild": {
+            "unminified": 10601,
+            "minified": 4335,
+            "gzipUnmin": 2829,
+            "gzipMin": 1751
+          },
+          "rolldown": {
+            "unminified": 18631,
+            "minified": 4291,
+            "gzipUnmin": 4963,
+            "gzipMin": 1714
+          }
+        },
+        "constraint": {
+          "skipped": true,
+          "reason": "N/A: package does not export `constraint` (verified)"
+        },
+        "is-number": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-number.mjs",
+          "esbuild": {
+            "unminified": 5750,
+            "minified": 2381,
+            "gzipUnmin": 1597,
+            "gzipMin": 1034
+          },
+          "rolldown": {
+            "unminified": 12316,
+            "minified": 2356,
+            "gzipUnmin": 3102,
+            "gzipMin": 1016
+          }
+        },
+        "is-string": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-string.mjs",
+          "esbuild": {
+            "unminified": 5750,
+            "minified": 2381,
+            "gzipUnmin": 1597,
+            "gzipMin": 1034
+          },
+          "rolldown": {
+            "unminified": 12316,
+            "minified": 2356,
+            "gzipUnmin": 3102,
+            "gzipMin": 1016
+          }
+        },
+        "safe-parse": {
+          "sourceFile": "bench/tree-shaking/fixtures/safe-parse.mjs",
+          "esbuild": {
+            "unminified": 5870,
+            "minified": 2442,
+            "gzipUnmin": 1644,
+            "gzipMin": 1061
+          },
+          "rolldown": {
+            "unminified": 12430,
+            "minified": 2417,
+            "gzipUnmin": 3148,
+            "gzipMin": 1041
+          }
+        },
+        "schema-benchmarks": {
+          "sourceFile": "bench/tree-shaking/fixtures/schema-benchmarks.mjs",
+          "esbuild": {
+            "unminified": 11435,
+            "minified": 4719,
+            "gzipUnmin": 3009,
+            "gzipMin": 1914
+          },
+          "rolldown": {
+            "unminified": 19452,
+            "minified": 4677,
+            "gzipUnmin": 5140,
+            "gzipMin": 1881
+          }
+        },
+        "standard-schema": {
+          "sourceFile": "bench/tree-shaking/fixtures/standard-schema.mjs",
+          "esbuild": {
+            "unminified": 6020,
+            "minified": 2542,
+            "gzipUnmin": 1716,
+            "gzipMin": 1125
+          },
+          "rolldown": {
+            "unminified": 12803,
+            "minified": 2519,
+            "gzipUnmin": 3314,
+            "gzipMin": 1111
+          }
+        },
+        "struct": {
+          "sourceFile": "bench/tree-shaking/fixtures/struct.mjs",
+          "esbuild": {
+            "unminified": 9063,
+            "minified": 3854,
+            "gzipUnmin": 2355,
+            "gzipMin": 1557
+          },
+          "rolldown": {
+            "unminified": 16671,
+            "minified": 3810,
+            "gzipUnmin": 4301,
+            "gzipMin": 1525
+          }
+        }
+      }
+    },
+    {
+      "id": "v1.18.0",
+      "note": "published is-kit@1.18.0",
+      "installedVersion": "1.18.0",
+      "tarball": "is-kit-1.18.0.tgz",
+      "tarballSha256": "04c5ee06173d60e4ea0944fec0e97bc76ecd1f4df57e88cb6465d2d31b364704",
+      "packageExports": {
+        ".": {
+          "types": "./dist/index.d.ts",
+          "import": "./dist/index.mjs",
+          "require": "./dist/index.js"
+        }
+      },
+      "dependencies": {},
+      "sideEffects": false,
+      "workloads": {
+        "and": {
+          "sourceFile": "bench/tree-shaking/fixtures/and.mjs",
+          "esbuild": {
+            "unminified": 5806,
+            "minified": 2410,
+            "gzipUnmin": 1617,
+            "gzipMin": 1044
+          },
+          "rolldown": {
+            "unminified": 12497,
+            "minified": 2381,
+            "gzipUnmin": 3184,
+            "gzipMin": 1026
+          }
+        },
+        "array-of": {
+          "sourceFile": "bench/tree-shaking/fixtures/array-of.mjs",
+          "esbuild": {
+            "unminified": 6075,
+            "minified": 2520,
+            "gzipUnmin": 1697,
+            "gzipMin": 1093
+          },
+          "rolldown": {
+            "unminified": 13238,
+            "minified": 2493,
+            "gzipUnmin": 3473,
+            "gzipMin": 1069
+          }
+        },
+        "broader-exports": {
+          "sourceFile": "bench/tree-shaking/fixtures/broader-exports.mjs",
+          "esbuild": {
+            "unminified": 10601,
+            "minified": 4335,
+            "gzipUnmin": 2828,
+            "gzipMin": 1753
+          },
+          "rolldown": {
+            "unminified": 18760,
+            "minified": 4291,
+            "gzipUnmin": 5032,
+            "gzipMin": 1714
+          }
+        },
+        "constraint": {
+          "sourceFile": "bench/tree-shaking/fixtures/constraint.mjs",
+          "esbuild": {
+            "unminified": 5986,
+            "minified": 2461,
+            "gzipUnmin": 1674,
+            "gzipMin": 1067
+          },
+          "rolldown": {
+            "unminified": 12887,
+            "minified": 2459,
+            "gzipUnmin": 3321,
+            "gzipMin": 1056
+          }
+        },
+        "is-number": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-number.mjs",
+          "esbuild": {
+            "unminified": 5750,
+            "minified": 2381,
+            "gzipUnmin": 1595,
+            "gzipMin": 1034
+          },
+          "rolldown": {
+            "unminified": 12445,
+            "minified": 2356,
+            "gzipUnmin": 3170,
+            "gzipMin": 1016
+          }
+        },
+        "is-string": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-string.mjs",
+          "esbuild": {
+            "unminified": 5750,
+            "minified": 2381,
+            "gzipUnmin": 1595,
+            "gzipMin": 1034
+          },
+          "rolldown": {
+            "unminified": 12445,
+            "minified": 2356,
+            "gzipUnmin": 3171,
+            "gzipMin": 1016
+          }
+        },
+        "safe-parse": {
+          "sourceFile": "bench/tree-shaking/fixtures/safe-parse.mjs",
+          "esbuild": {
+            "unminified": 5870,
+            "minified": 2442,
+            "gzipUnmin": 1642,
+            "gzipMin": 1060
+          },
+          "rolldown": {
+            "unminified": 12559,
+            "minified": 2417,
+            "gzipUnmin": 3217,
+            "gzipMin": 1041
+          }
+        },
+        "schema-benchmarks": {
+          "sourceFile": "bench/tree-shaking/fixtures/schema-benchmarks.mjs",
+          "esbuild": {
+            "unminified": 11435,
+            "minified": 4719,
+            "gzipUnmin": 3008,
+            "gzipMin": 1914
+          },
+          "rolldown": {
+            "unminified": 19581,
+            "minified": 4677,
+            "gzipUnmin": 5209,
+            "gzipMin": 1881
+          }
+        },
+        "standard-schema": {
+          "sourceFile": "bench/tree-shaking/fixtures/standard-schema.mjs",
+          "esbuild": {
+            "unminified": 6020,
+            "minified": 2542,
+            "gzipUnmin": 1715,
+            "gzipMin": 1125
+          },
+          "rolldown": {
+            "unminified": 12932,
+            "minified": 2519,
+            "gzipUnmin": 3384,
+            "gzipMin": 1111
+          }
+        },
+        "struct": {
+          "sourceFile": "bench/tree-shaking/fixtures/struct.mjs",
+          "esbuild": {
+            "unminified": 9063,
+            "minified": 3854,
+            "gzipUnmin": 2354,
+            "gzipMin": 1554
+          },
+          "rolldown": {
+            "unminified": 16800,
+            "minified": 3810,
+            "gzipUnmin": 4365,
+            "gzipMin": 1525
+          }
+        }
+      }
+    },
+    {
+      "id": "main-f899ece",
+      "note": "exact pre-change main f899ece6e606095361ee4baf63e2d4e22a1b4186",
+      "installedVersion": "1.18.0",
+      "tarball": "is-kit-1.18.0.tgz",
+      "tarballSha256": "fa909c89ce06fee74d7877ef3c446ab6e7cd21210f1816e01cc53631a727f3d8",
+      "sourceCommit": "f899ece6e606095361ee4baf63e2d4e22a1b4186",
+      "packageExports": {
+        ".": {
+          "types": "./dist/index.d.ts",
+          "import": "./dist/index.mjs",
+          "require": "./dist/index.js"
+        }
+      },
+      "dependencies": {},
+      "sideEffects": false,
+      "workloads": {
+        "and": {
+          "sourceFile": "bench/tree-shaking/fixtures/and.mjs",
+          "esbuild": {
+            "unminified": 5816,
+            "minified": 2410,
+            "gzipUnmin": 1622,
+            "gzipMin": 1044
+          },
+          "rolldown": {
+            "unminified": 12507,
+            "minified": 2381,
+            "gzipUnmin": 3188,
+            "gzipMin": 1026
+          }
+        },
+        "array-of": {
+          "sourceFile": "bench/tree-shaking/fixtures/array-of.mjs",
+          "esbuild": {
+            "unminified": 6085,
+            "minified": 2520,
+            "gzipUnmin": 1703,
+            "gzipMin": 1093
+          },
+          "rolldown": {
+            "unminified": 13248,
+            "minified": 2493,
+            "gzipUnmin": 3476,
+            "gzipMin": 1069
+          }
+        },
+        "broader-exports": {
+          "sourceFile": "bench/tree-shaking/fixtures/broader-exports.mjs",
+          "esbuild": {
+            "unminified": 10611,
+            "minified": 4335,
+            "gzipUnmin": 2833,
+            "gzipMin": 1753
+          },
+          "rolldown": {
+            "unminified": 18770,
+            "minified": 4291,
+            "gzipUnmin": 5035,
+            "gzipMin": 1714
+          }
+        },
+        "constraint": {
+          "sourceFile": "bench/tree-shaking/fixtures/constraint.mjs",
+          "esbuild": {
+            "unminified": 5996,
+            "minified": 2461,
+            "gzipUnmin": 1680,
+            "gzipMin": 1067
+          },
+          "rolldown": {
+            "unminified": 12897,
+            "minified": 2459,
+            "gzipUnmin": 3323,
+            "gzipMin": 1056
+          }
+        },
+        "is-number": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-number.mjs",
+          "esbuild": {
+            "unminified": 5760,
+            "minified": 2381,
+            "gzipUnmin": 1601,
+            "gzipMin": 1034
+          },
+          "rolldown": {
+            "unminified": 12455,
+            "minified": 2356,
+            "gzipUnmin": 3173,
+            "gzipMin": 1016
+          }
+        },
+        "is-string": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-string.mjs",
+          "esbuild": {
+            "unminified": 5760,
+            "minified": 2381,
+            "gzipUnmin": 1601,
+            "gzipMin": 1034
+          },
+          "rolldown": {
+            "unminified": 12455,
+            "minified": 2356,
+            "gzipUnmin": 3174,
+            "gzipMin": 1016
+          }
+        },
+        "safe-parse": {
+          "sourceFile": "bench/tree-shaking/fixtures/safe-parse.mjs",
+          "esbuild": {
+            "unminified": 5880,
+            "minified": 2442,
+            "gzipUnmin": 1648,
+            "gzipMin": 1060
+          },
+          "rolldown": {
+            "unminified": 12569,
+            "minified": 2417,
+            "gzipUnmin": 3220,
+            "gzipMin": 1041
+          }
+        },
+        "schema-benchmarks": {
+          "sourceFile": "bench/tree-shaking/fixtures/schema-benchmarks.mjs",
+          "esbuild": {
+            "unminified": 11445,
+            "minified": 4719,
+            "gzipUnmin": 3012,
+            "gzipMin": 1914
+          },
+          "rolldown": {
+            "unminified": 19591,
+            "minified": 4677,
+            "gzipUnmin": 5212,
+            "gzipMin": 1881
+          }
+        },
+        "standard-schema": {
+          "sourceFile": "bench/tree-shaking/fixtures/standard-schema.mjs",
+          "esbuild": {
+            "unminified": 6030,
+            "minified": 2542,
+            "gzipUnmin": 1720,
+            "gzipMin": 1125
+          },
+          "rolldown": {
+            "unminified": 12942,
+            "minified": 2519,
+            "gzipUnmin": 3387,
+            "gzipMin": 1111
+          }
+        },
+        "struct": {
+          "sourceFile": "bench/tree-shaking/fixtures/struct.mjs",
+          "esbuild": {
+            "unminified": 9073,
+            "minified": 3854,
+            "gzipUnmin": 2359,
+            "gzipMin": 1554
+          },
+          "rolldown": {
+            "unminified": 16810,
+            "minified": 3810,
+            "gzipUnmin": 4368,
+            "gzipMin": 1525
+          }
+        }
+      }
+    },
+    {
+      "id": "candidate-3db0353",
+      "note": "local working tree build (candidate)",
+      "installedVersion": "1.18.0",
+      "tarball": "is-kit-1.18.0.tgz",
+      "tarballSha256": "7bbf1f2c5aff7d21966cfe87e762ffb2fa9ecb0ccd364dd39c9f66a3eb679ad2",
+      "candidateCommit": "3db03538c6fd1555de9d3be07d6d955b8db64eec",
+      "packageExports": {
+        ".": {
+          "types": "./dist/index.d.ts",
+          "import": "./dist/index.mjs",
+          "require": "./dist/index.js"
+        }
+      },
+      "dependencies": {},
+      "sideEffects": false,
+      "workloads": {
+        "and": {
+          "sourceFile": "bench/tree-shaking/fixtures/and.mjs",
+          "esbuild": {
+            "unminified": 569,
+            "minified": 189,
+            "gzipUnmin": 310,
+            "gzipMin": 152
+          },
+          "rolldown": {
+            "unminified": 1035,
+            "minified": 182,
+            "gzipUnmin": 524,
+            "gzipMin": 149
+          }
+        },
+        "array-of": {
+          "sourceFile": "bench/tree-shaking/fixtures/array-of.mjs",
+          "esbuild": {
+            "unminified": 677,
+            "minified": 239,
+            "gzipUnmin": 371,
+            "gzipMin": 191
+          },
+          "rolldown": {
+            "unminified": 1277,
+            "minified": 238,
+            "gzipUnmin": 661,
+            "gzipMin": 183
+          }
+        },
+        "broader-exports": {
+          "sourceFile": "bench/tree-shaking/fixtures/broader-exports.mjs",
+          "esbuild": {
+            "unminified": 7822,
+            "minified": 3014,
+            "gzipUnmin": 2192,
+            "gzipMin": 1278
+          },
+          "rolldown": {
+            "unminified": 11514,
+            "minified": 3012,
+            "gzipUnmin": 3481,
+            "gzipMin": 1247
+          }
+        },
+        "constraint": {
+          "sourceFile": "bench/tree-shaking/fixtures/constraint.mjs",
+          "esbuild": {
+            "unminified": 704,
+            "minified": 222,
+            "gzipUnmin": 355,
+            "gzipMin": 168
+          },
+          "rolldown": {
+            "unminified": 1097,
+            "minified": 245,
+            "gzipUnmin": 556,
+            "gzipMin": 171
+          }
+        },
+        "is-number": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-number.mjs",
+          "esbuild": {
+            "unminified": 676,
+            "minified": 195,
+            "gzipUnmin": 326,
+            "gzipMin": 158
+          },
+          "rolldown": {
+            "unminified": 1583,
+            "minified": 196,
+            "gzipUnmin": 695,
+            "gzipMin": 158
+          }
+        },
+        "is-string": {
+          "sourceFile": "bench/tree-shaking/fixtures/is-string.mjs",
+          "esbuild": {
+            "unminified": 352,
+            "minified": 103,
+            "gzipUnmin": 230,
+            "gzipMin": 108
+          },
+          "rolldown": {
+            "unminified": 484,
+            "minified": 104,
+            "gzipUnmin": 296,
+            "gzipMin": 106
+          }
+        },
+        "safe-parse": {
+          "sourceFile": "bench/tree-shaking/fixtures/safe-parse.mjs",
+          "esbuild": {
+            "unminified": 472,
+            "minified": 163,
+            "gzipUnmin": 280,
+            "gzipMin": 142
+          },
+          "rolldown": {
+            "unminified": 598,
+            "minified": 164,
+            "gzipUnmin": 346,
+            "gzipMin": 141
+          }
+        },
+        "schema-benchmarks": {
+          "sourceFile": "bench/tree-shaking/fixtures/schema-benchmarks.mjs",
+          "esbuild": {
+            "unminified": 7855,
+            "minified": 3149,
+            "gzipUnmin": 2188,
+            "gzipMin": 1351
+          },
+          "rolldown": {
+            "unminified": 11131,
+            "minified": 3125,
+            "gzipUnmin": 3429,
+            "gzipMin": 1318
+          }
+        },
+        "standard-schema": {
+          "sourceFile": "bench/tree-shaking/fixtures/standard-schema.mjs",
+          "esbuild": {
+            "unminified": 622,
+            "minified": 262,
+            "gzipUnmin": 349,
+            "gzipMin": 202
+          },
+          "rolldown": {
+            "unminified": 971,
+            "minified": 259,
+            "gzipUnmin": 523,
+            "gzipMin": 200
+          }
+        },
+        "struct": {
+          "sourceFile": "bench/tree-shaking/fixtures/struct.mjs",
+          "esbuild": {
+            "unminified": 5045,
+            "minified": 2134,
+            "gzipUnmin": 1423,
+            "gzipMin": 900
+          },
+          "rolldown": {
+            "unminified": 7649,
+            "minified": 2110,
+            "gzipUnmin": 2404,
+            "gzipMin": 878
+          }
+        }
+      }
+    }
+  ]
+}

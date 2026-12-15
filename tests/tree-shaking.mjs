@@ -23,6 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -460,7 +461,19 @@ export const run = {
       `import { oneOfValues } from 'is-kit';
 const linear = oneOfValues(0, -0, Number.NaN, 'a');
 const setPath = oneOfValues(0, -0, 1, 2, 3, 4, 5, 6, 7, 8, Number.NaN);
-export const run = { linear, setPath };
+// Only one zero variant — Object.is must distinguish +0 vs -0 in both paths.
+const linearPosOnly = oneOfValues(0, 1);
+const linearNegOnly = oneOfValues(-0, 1);
+const setPosOnly = oneOfValues(0, 1, 2, 3, 4, 5, 6, 7, 8);
+const setNegOnly = oneOfValues(-0, 1, 2, 3, 4, 5, 6, 7, 8);
+export const run = {
+  linear,
+  setPath,
+  linearPosOnly,
+  linearNegOnly,
+  setPosOnly,
+  setNegOnly
+};
 `
     );
     for (const bundler of bundlers) {
@@ -473,6 +486,30 @@ export const run = { linear, setPath };
         assert.equal(guard(Number.NaN), true, `${bundler.name} ${name} NaN`);
         assert.equal(guard(9), false, `${bundler.name} ${name} miss`);
       }
+      assert.equal(mod.run.linearPosOnly(0), true);
+      assert.equal(
+        mod.run.linearPosOnly(-0),
+        false,
+        `${bundler.name} linear +0-only must reject -0`
+      );
+      assert.equal(mod.run.linearNegOnly(-0), true);
+      assert.equal(
+        mod.run.linearNegOnly(0),
+        false,
+        `${bundler.name} linear -0-only must reject +0`
+      );
+      assert.equal(mod.run.setPosOnly(0), true);
+      assert.equal(
+        mod.run.setPosOnly(-0),
+        false,
+        `${bundler.name} set +0-only must reject -0`
+      );
+      assert.equal(mod.run.setNegOnly(-0), true);
+      assert.equal(
+        mod.run.setNegOnly(0),
+        false,
+        `${bundler.name} set -0-only must reject +0`
+      );
       console.log(`ok ${bundler.name.padEnd(8)} one-of-values`);
     }
   }
@@ -572,6 +609,110 @@ export const run = (input) => isMap(input);
         `${bundler.name} isMap must reject spoofed Map tag`
       );
       console.log(`ok ${bundler.name.padEnd(8)} is-map brand-check`);
+    }
+  }
+
+  {
+    const requireConsumer = createRequire(
+      join(consumerDirectory, 'package.json')
+    );
+    const kit = requireConsumer('is-kit');
+    const crossRealm = runInNewContext(`({
+      array: [],
+      map: new Map([[1, 2]]),
+      set: new Set([1]),
+      date: new Date('2020-01-01T00:00:00.000Z'),
+      regexp: /x/u
+    })`);
+
+    assert.equal(kit.isArray(crossRealm.array), true);
+    assert.equal(kit.isMap(crossRealm.map), true);
+    assert.equal(kit.isSet(crossRealm.set), true);
+    assert.equal(kit.isDate(crossRealm.date), true);
+    assert.equal(kit.isRegExp(crossRealm.regexp), true);
+    console.log('ok packed   cross-realm');
+
+    const entry = join(consumerDirectory, 'cross-realm.mjs');
+    writeFileSync(
+      entry,
+      `import { isArray, isMap, isSet, isDate, isRegExp } from 'is-kit';
+export const run = { isArray, isMap, isSet, isDate, isRegExp };
+`
+    );
+    for (const bundler of bundlers) {
+      const minified = await bundler.bundle(entry, true);
+      const mod = await importBundled(minified, `cross-realm-${bundler.name}`);
+      assert.equal(mod.run.isArray(crossRealm.array), true);
+      assert.equal(mod.run.isMap(crossRealm.map), true);
+      assert.equal(mod.run.isSet(crossRealm.set), true);
+      assert.equal(mod.run.isDate(crossRealm.date), true);
+      assert.equal(mod.run.isRegExp(crossRealm.regexp), true);
+      console.log(`ok ${bundler.name.padEnd(8)} cross-realm`);
+    }
+  }
+
+  {
+    const requireConsumer = createRequire(
+      join(consumerDirectory, 'package.json')
+    );
+    const kit = requireConsumer('is-kit');
+    const originalHas = Map.prototype.has;
+    try {
+      Map.prototype.has = function () {
+        throw new Error('replaced Map.prototype.has after module init');
+      };
+      assert.equal(
+        kit.isMap(new Map()),
+        true,
+        'isMap must keep Map.prototype.has captured at module init'
+      );
+      assert.equal(kit.isMap({}), false);
+    } finally {
+      Map.prototype.has = originalHas;
+    }
+    console.log('ok packed   brand-intrinsic-capture');
+  }
+
+  {
+    const entry = join(consumerDirectory, 'factory-throws.mjs');
+    writeFileSync(
+      entry,
+      `import { guardIn, typedStruct, discriminatedUnion } from 'is-kit';
+const errors = [];
+for (const [name, call] of [
+  ['guardIn', () => guardIn(1)],
+  ['typedStruct', () => typedStruct({ id: () => true })],
+  ['discriminatedUnion', () => discriminatedUnion('kind')]
+]) {
+  try {
+    call();
+  } catch (error) {
+    errors.push([name, String(error?.message ?? error)]);
+  }
+}
+export const getErrors = () => errors;
+`
+    );
+    for (const bundler of bundlers) {
+      const minified = await bundler.bundle(entry, true);
+      const mod = await importBundled(
+        minified,
+        `factory-throws-${bundler.name}`
+      );
+      const errors = mod.getErrors();
+      assert.equal(
+        errors.length,
+        3,
+        `${bundler.name} expected 3 factory throws`
+      );
+      for (const [name, message] of errors) {
+        assert.match(
+          message,
+          /takes no arguments/i,
+          `${bundler.name} ${name} must throw on invalid construction`
+        );
+      }
+      console.log(`ok ${bundler.name.padEnd(8)} factory-throws`);
     }
   }
 

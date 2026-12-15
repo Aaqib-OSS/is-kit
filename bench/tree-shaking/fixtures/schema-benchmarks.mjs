@@ -1,5 +1,6 @@
-// Matches the Schema Benchmarks is-kit product schema workload referenced from
-// open-circle/schema-benchmarks (issue comment on #491 / unminified.js product).
+// Adapted Schema Benchmarks-style product schema workload (inspired by the
+// open-circle/schema-benchmarks is-kit product fixture referenced from #491).
+// Not a bit-for-bit reproduction of that external entry point or bundler config.
 import {
   and,
   arrayOf,

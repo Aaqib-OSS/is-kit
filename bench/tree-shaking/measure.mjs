@@ -8,8 +8,9 @@
  * Examples:
  *   node bench/tree-shaking/measure.mjs --package current
  *   node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package current
- *   node bench/tree-shaking/measure.mjs --package current --json
+ *   node bench/tree-shaking/measure.mjs --package current --json --write
  */
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import {
   existsSync,
@@ -22,6 +23,7 @@ import {
   copyFileSync
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -30,12 +32,36 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(ROOT, '../..');
 const TOOLING = join(REPO, 'tests/tree-shaking');
 const FIXTURES = join(ROOT, 'fixtures');
-const TARGET = 'es2020';
+const DEFAULT_RESULTS_PATH = join(ROOT, 'results.json');
 const GZIP_LEVEL = 9;
 const PRE_CHANGE_MAIN = 'f899ece6e606095361ee4baf63e2d4e22a1b4186';
 
+const ESBUILD_OPTIONS = {
+  bundle: true,
+  format: 'esm',
+  target: 'es2020',
+  platform: 'browser',
+  write: false,
+  logLevel: 'silent',
+  treeShaking: true
+};
+
+const ROLLDOWN_INPUT_OPTIONS = {
+  treeshake: true
+};
+
+const ROLLDOWN_OUTPUT_OPTIONS = {
+  format: 'es'
+  // Note: no target/platform — Rolldown uses its defaults unless configured.
+};
+
 const args = process.argv.slice(2);
 const wantJson = args.includes('--json');
+const wantWrite = args.includes('--write');
+const writePathArg = (() => {
+  const idx = args.indexOf('--write-to');
+  return idx >= 0 && args[idx + 1] ? resolve(args[idx + 1]) : null;
+})();
 const packageArgs = [];
 const tarballArgs = [];
 for (let i = 0; i < args.length; i += 1) {
@@ -51,8 +77,9 @@ if (packageArgs.length === 0 && tarballArgs.length === 0) {
   packageArgs.push('current');
 }
 
-const WORKLOAD_MIN = {
-  constraint: '1.18.0'
+/** Workloads that are unsupported only when the export is absent from the package. */
+const EXPORT_REQUIRED = {
+  constraint: 'constraint'
 };
 
 const ensureTooling = async () => {
@@ -76,16 +103,13 @@ const run = (command, argsList, cwd, env = process.env) =>
     encoding: 'utf8'
   });
 
+const sha256File = (path) =>
+  createHash('sha256').update(readFileSync(path)).digest('hex');
+
 const packPublished = (version, destDir) => {
   const out = run(
     'npm',
-    [
-      'pack',
-      `is-kit@${version}`,
-      '--pack-destination',
-      destDir,
-      '--safe-chain-skip-minimum-package-age'
-    ],
+    ['pack', `is-kit@${version}`, '--pack-destination', destDir],
     destDir
   );
   const name = out.trim().split('\n').filter(Boolean).at(-1);
@@ -102,8 +126,6 @@ const packCurrent = (destDir) => {
 const packGitCommit = (sha, destDir) => {
   const work = mkdtempSync(join(tmpdir(), `is-kit-pack-${sha.slice(0, 7)}-`));
   try {
-    run('git', ['archive', '--format=tar', sha], REPO, process.env);
-    // Extract via git archive piped to tar in workdir
     execFileSync('bash', ['-lc', `git archive ${sha} | tar -x -C "${work}"`], {
       cwd: REPO,
       stdio: 'pipe'
@@ -120,10 +142,12 @@ const packGitCommit = (sha, destDir) => {
 
 const resolvePackage = (spec, destDir) => {
   if (spec === 'current') {
+    const commit = run('git', ['rev-parse', 'HEAD'], REPO).trim();
     return {
-      id: `current-${run('git', ['rev-parse', '--short', 'HEAD'], REPO).trim()}`,
+      id: `candidate-${commit.slice(0, 7)}`,
       tarball: packCurrent(destDir),
-      note: 'local working tree build'
+      note: 'local working tree build (candidate)',
+      candidateCommit: commit
     };
   }
   if (
@@ -136,7 +160,8 @@ const resolvePackage = (spec, destDir) => {
     return {
       id: `main-${PRE_CHANGE_MAIN.slice(0, 7)}`,
       tarball: packGitCommit(PRE_CHANGE_MAIN, dir),
-      note: `exact pre-change main ${PRE_CHANGE_MAIN}`
+      note: `exact pre-change main ${PRE_CHANGE_MAIN}`,
+      sourceCommit: PRE_CHANGE_MAIN
     };
   }
   if (/^\d+\.\d+\.\d+$/.test(spec)) {
@@ -159,26 +184,36 @@ const resolveTarball = (tarballPath) => {
   };
 };
 
+const packageHasExport = (installedRoot, exportName) => {
+  const requireInstalled = createRequire(join(installedRoot, 'package.json'));
+  try {
+    const mod = requireInstalled('./dist/index.js');
+    return Object.hasOwn(mod, exportName);
+  } catch {
+    const dts = readFileSync(join(installedRoot, 'dist/index.d.ts'), 'utf8');
+    return new RegExp(
+      `\\b(?:declare\\s+)?(?:const|function|class|type|interface)\\s+${exportName}\\b|\\bexport\\s*\\{[^}]*\\b${exportName}\\b`
+    ).test(dts);
+  }
+};
+
 async function bundleEsbuild(esbuild, entry, minify) {
   const result = await esbuild.build({
     entryPoints: [entry],
-    bundle: true,
     minify,
-    format: 'esm',
-    target: TARGET,
-    platform: 'browser',
-    write: false,
-    logLevel: 'silent',
-    treeShaking: true
+    ...ESBUILD_OPTIONS
   });
   return result.outputFiles[0].text;
 }
 
 async function bundleRolldown(rolldown, entry, minify) {
-  const bundle = await rolldown.rolldown({ input: entry, treeshake: true });
+  const bundle = await rolldown.rolldown({
+    input: entry,
+    ...ROLLDOWN_INPUT_OPTIONS
+  });
   try {
     const { output } = await bundle.generate({
-      format: 'es',
+      ...ROLLDOWN_OUTPUT_OPTIONS,
       minify: Boolean(minify)
     });
     return output[0].code;
@@ -187,31 +222,44 @@ async function bundleRolldown(rolldown, entry, minify) {
   }
 }
 
-const versionSatisfiesMin = (pkgId, minVersion) => {
-  if (!minVersion) return true;
-  if (pkgId.startsWith('v1.17.')) return false;
-  return true;
-};
-
 const { esbuild, rolldown } = await ensureTooling();
 const fixtures = readdirSync(FIXTURES)
   .filter((f) => f.endsWith('.mjs'))
   .sort();
 
+const candidateCommit = run('git', ['rev-parse', 'HEAD'], REPO).trim();
 const packRoot = mkdtempSync(join(tmpdir(), 'is-kit-measure-packs-'));
 const results = {
   meta: {
-    esbuild: esbuild.version,
-    rolldown: rolldown.VERSION ?? 'unknown',
-    target: TARGET,
-    gzipLevel: GZIP_LEVEL,
     measuredAt: new Date().toISOString(),
+    candidateCommit,
     preChangeMain: PRE_CHANGE_MAIN,
-    fixturesDir: FIXTURES,
+    fixturesDir: 'bench/tree-shaking/fixtures',
+    gzipLevel: GZIP_LEVEL,
+    bundlers: {
+      esbuild: {
+        version: esbuild.version,
+        effectiveOptions: {
+          ...ESBUILD_OPTIONS,
+          minify: '(varied: false | true)'
+        }
+      },
+      rolldown: {
+        version: rolldown.VERSION ?? 'unknown',
+        effectiveOptions: {
+          input: ROLLDOWN_INPUT_OPTIONS,
+          output: {
+            ...ROLLDOWN_OUTPUT_OPTIONS,
+            minify: '(varied: false | true)'
+          },
+          note: 'No target or platform configured; Rolldown defaults apply.'
+        }
+      }
+    },
     reproduction: [
       'pnpm --dir tests/tree-shaking install --frozen-lockfile',
       'pnpm build',
-      'node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package main-before --package current --json'
+      'node bench/tree-shaking/measure.mjs --package 1.17.2 --package 1.18.0 --package main-before --package current --json --write'
     ]
   },
   packages: []
@@ -227,6 +275,7 @@ const resolved = [
 
 try {
   for (const pkg of resolved) {
+    const tarballSha256 = sha256File(pkg.tarball);
     const consumer = mkdtempSync(join(tmpdir(), `is-kit-measure-${pkg.id}-`));
     writeFileSync(
       join(consumer, 'package.json'),
@@ -240,67 +289,75 @@ try {
         '--no-audit',
         '--no-fund',
         '--package-lock=false',
-        '--safe-chain-skip-minimum-package-age',
         pkg.tarball
       ],
       consumer
     );
 
-    const installedVersion = JSON.parse(
-      readFileSync(join(consumer, 'node_modules/is-kit/package.json'), 'utf8')
-    ).version;
+    const installedRoot = join(consumer, 'node_modules/is-kit');
+    const installedPkg = JSON.parse(
+      readFileSync(join(installedRoot, 'package.json'), 'utf8')
+    );
 
     const workloads = {};
     for (const file of fixtures) {
       const name = basename(file, '.mjs');
-      const min = WORKLOAD_MIN[name];
-      if (
-        min &&
-        !versionSatisfiesMin(pkg.id, min) &&
-        pkg.id.startsWith('v1.17')
-      ) {
+      const requiredExport = EXPORT_REQUIRED[name];
+      if (requiredExport && !packageHasExport(installedRoot, requiredExport)) {
         workloads[name] = {
           skipped: true,
-          reason: `N/A: requires is-kit>=${min}`
+          reason: `N/A: package does not export \`${requiredExport}\` (verified)`
         };
         continue;
       }
-      // Also skip constraint for packs that lack the export
+
       const entry = join(consumer, file);
       copyFileSync(join(FIXTURES, file), entry);
 
+      let esbUnmin;
+      let esbMin;
+      let rollUnmin;
+      let rollMin;
       try {
-        const esbUnmin = await bundleEsbuild(esbuild, entry, false);
-        const esbMin = await bundleEsbuild(esbuild, entry, true);
-        const rollUnmin = await bundleRolldown(rolldown, entry, false);
-        const rollMin = await bundleRolldown(rolldown, entry, true);
-        workloads[name] = {
-          sourceFile: `bench/tree-shaking/fixtures/${file}`,
-          esbuild: {
-            unminified: Buffer.byteLength(esbUnmin),
-            minified: Buffer.byteLength(esbMin),
-            gzipUnmin: gzipSync(esbUnmin, { level: GZIP_LEVEL }).length,
-            gzipMin: gzipSync(esbMin, { level: GZIP_LEVEL }).length
-          },
-          rolldown: {
-            unminified: Buffer.byteLength(rollUnmin),
-            minified: Buffer.byteLength(rollMin),
-            gzipUnmin: gzipSync(rollUnmin, { level: GZIP_LEVEL }).length,
-            gzipMin: gzipSync(rollMin, { level: GZIP_LEVEL }).length
-          }
-        };
+        esbUnmin = await bundleEsbuild(esbuild, entry, false);
+        esbMin = await bundleEsbuild(esbuild, entry, true);
+        rollUnmin = await bundleRolldown(rolldown, entry, false);
+        rollMin = await bundleRolldown(rolldown, entry, true);
       } catch (error) {
-        workloads[name] = {
-          skipped: true,
-          reason: `N/A: ${error instanceof Error ? error.message : String(error)}`
-        };
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Bundler failure for ${pkg.id} / ${name}: ${message}`, {
+          cause: error
+        });
       }
+
+      workloads[name] = {
+        sourceFile: `bench/tree-shaking/fixtures/${file}`,
+        esbuild: {
+          unminified: Buffer.byteLength(esbUnmin),
+          minified: Buffer.byteLength(esbMin),
+          gzipUnmin: gzipSync(esbUnmin, { level: GZIP_LEVEL }).length,
+          gzipMin: gzipSync(esbMin, { level: GZIP_LEVEL }).length
+        },
+        rolldown: {
+          unminified: Buffer.byteLength(rollUnmin),
+          minified: Buffer.byteLength(rollMin),
+          gzipUnmin: gzipSync(rollUnmin, { level: GZIP_LEVEL }).length,
+          gzipMin: gzipSync(rollMin, { level: GZIP_LEVEL }).length
+        }
+      };
     }
 
     results.packages.push({
       id: pkg.id,
       note: pkg.note,
-      installedVersion,
+      installedVersion: installedPkg.version,
+      tarball: basename(pkg.tarball),
+      tarballSha256,
+      candidateCommit: pkg.candidateCommit,
+      sourceCommit: pkg.sourceCommit,
+      packageExports: installedPkg.exports,
+      dependencies: installedPkg.dependencies ?? {},
+      sideEffects: installedPkg.sideEffects,
       workloads
     });
     rmSync(consumer, { recursive: true, force: true });
@@ -309,7 +366,13 @@ try {
   rmSync(packRoot, { recursive: true, force: true });
 }
 
-if (wantJson) {
+const outPath = writePathArg ?? (wantWrite ? DEFAULT_RESULTS_PATH : null);
+if (outPath) {
+  writeFileSync(outPath, `${JSON.stringify(results, null, 2)}\n`);
+  console.error(`wrote ${outPath}`);
+}
+
+if (wantJson || outPath) {
   console.log(JSON.stringify(results, null, 2));
 } else {
   console.log(JSON.stringify(results.meta, null, 2));
@@ -317,15 +380,15 @@ if (wantJson) {
     console.log(`\n## ${bundler} (unmin / min / gzip-min)`);
     const header =
       'workload'.padEnd(20) +
-      results.packages.map((p) => p.id.padStart(22)).join('');
+      results.packages.map((p) => p.id.padStart(28)).join('');
     console.log(header);
     for (const file of fixtures) {
       const name = basename(file, '.mjs');
       const cells = results.packages.map((p) => {
         const w = p.workloads[name];
-        if (!w || w.skipped) return 'N/A'.padStart(22);
+        if (!w || w.skipped) return 'N/A'.padStart(28);
         const s = w[bundler];
-        return `${s.unminified}/${s.minified}/${s.gzipMin}`.padStart(22);
+        return `${s.unminified}/${s.minified}/${s.gzipMin}`.padStart(28);
       });
       console.log(name.padEnd(20) + cells.join(''));
     }

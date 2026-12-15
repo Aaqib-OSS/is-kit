@@ -19,14 +19,24 @@ export const isNaN = /* @__PURE__ */ (() => define<number>(Number.isNaN))();
 
 ## Reproduction setup
 
-| Item                | Value                                                                             |
-| ------------------- | --------------------------------------------------------------------------------- |
-| Published baselines | `is-kit@1.17.2`, `is-kit@1.18.0`                                                  |
-| Pre-change main     | `f899ece6e606095361ee4baf63e2d4e22a1b4186` (packed tarball)                       |
-| After               | this branch, `pnpm build` + `npm pack`                                            |
-| Bundlers            | esbuild `0.25.0`, Rolldown `1.0.0-beta.27` from `tests/tree-shaking/`             |
-| Settings            | `format: esm`, `target: es2020`, `platform: browser`, tree-shake on, gzip level 9 |
-| Entry points        | `bench/tree-shaking/fixtures/*.mjs` (packed package imports only)                 |
+| Item                | Value                                                                 |
+| ------------------- | --------------------------------------------------------------------- |
+| Published baselines | `is-kit@1.17.2`, `is-kit@1.18.0`                                      |
+| Pre-change main     | `f899ece6e606095361ee4baf63e2d4e22a1b4186` (packed tarball)           |
+| Candidate           | this branch, `pnpm build` + `npm pack`                                |
+| Bundlers            | esbuild `0.25.0`, Rolldown `1.0.0-beta.27` from `tests/tree-shaking/` |
+| Entry points        | `bench/tree-shaking/fixtures/*.mjs`                                   |
+| Full JSON output    | `bench/tree-shaking/results.json`                                     |
+| API comparison      | `bench/tree-shaking/api-compatibility.json`                           |
+
+### Effective bundler options (not identical)
+
+**esbuild:** `bundle: true`, `format: 'esm'`, `target: 'es2020'`,
+`platform: 'browser'`, `treeShaking: true`, `minify` varied, `write: false`.
+
+**Rolldown:** input `{ treeshake: true }`; output `{ format: 'es', minify
+varied }`. No `target` or `platform` is configured — Rolldown defaults apply.
+Do not treat the two bundlers as sharing the same target/platform settings.
 
 ```sh
 pnpm --dir tests/tree-shaking install --frozen-lockfile
@@ -35,23 +45,27 @@ pnpm test:treeshake
 node bench/tree-shaking/measure.mjs \
   --package 1.17.2 \
   --package 1.18.0 \
-  --tarball path/to/is-kit-main-f899ece.tgz \
+  --package main-before \
   --package current \
-  --json
+  --json \
+  --write
 ```
 
-`constraint` did not exist in v1.17.2; the harness reports **N/A** for that
-workload on v1.17.2 rather than substituting another API.
+`constraint` did not exist in v1.17.2. The harness verifies the export is
+absent and reports **N/A** only then. Unexpected bundler errors abort the run
+(they are failures, not N/A).
+
+Tarball SHA-256 values and package identities are recorded in
+`bench/tree-shaking/results.json`.
 
 ## Root causes
 
 1. Unannotated top-level `define` / `and` / brand-guard factory calls look impure.
-2. Property-read arguments (`Number.isNaN`) block removal unless wrapped so the
-   **call** is pure while the read still happens at module init when retained.
+2. Bare module-level property reads / captures (`Number.isNaN`,
+   `Map.prototype.has`) are treated as impure unless wrapped so the **call** is
+   pure while the read still happens at module init when retained.
 3. Nested unmarked `predicateToRefine(...)` arguments prevent esbuild from
    dropping outer `and(...)` clusters.
-4. Bare module-level property captures (`Map.prototype.has`) are treated as
-   impure unless wrapped in pure IIFEs.
 
 ### Intrinsic capture (corrected)
 
@@ -64,16 +78,29 @@ workload on v1.17.2 rather than substituting another API.
 Regression proof: the arrow form fails the packed/bundled capture tests; the
 pure-IIFE form passes (`pnpm test:treeshake`).
 
-### Why not `@__NO_SIDE_EFFECTS__` on exported factories
+### Why not broad `@__NO_SIDE_EFFECTS__` / `@__PURE__` on public factories
 
 A pure-call annotation means the **call** may be dropped when its result is
-unused. It does **not** authorize removing side effects that occur while
-**evaluating arguments**. Broad `@__NO_SIDE_EFFECTS__` on exported `define` /
-`and` would still interact poorly with consumer call sites such as
-`define(probe())` when the result is unused: bundlers that treat the whole
-annotated call as dead can skip argument evaluation. Prefer call-site
-`@__PURE__` on known-safe initializers inside is-kit, and leave consumer call
-sites unmarked so argument side effects remain.
+unused. Compliant bundlers are **not** generally authorized to discard
+**observable side effects that occur while evaluating arguments**. Annotating
+exported factories such as `define` / `and` would still interact poorly with
+consumer sites like `define(probe())` when the result is unused: some bundlers
+treat the annotated call as dead and skip argument evaluation.
+
+Broad annotations are also avoided because a public factory’s **entire
+invocation contract may not be pure**, especially when construction can throw
+(`struct`, `typedStruct`, `guardIn`, `discriminatedUnion`, …). Prefer
+call-site `@__PURE__` only on known-safe initializers inside is-kit.
+
+### Standard built-in assumptions
+
+Unused initializer removal via pure IIFEs assumes **standard built-in**
+property reads at module initialization (ordinary data properties / accessors
+on the realm’s built-ins). That is a deliberate DCE assumption for _unused_
+exports. It is **not** a claim of unconditional semantic equivalence under
+modified globals, custom accessors, or realm-tampered prototypes at init time.
+When a guard **is** retained, module-init capture still freezes the intrinsic
+reference used afterward.
 
 ## Classification
 
@@ -91,76 +118,106 @@ sites unmarked so argument side effects remain.
 2. Pure IIFEs that capture intrinsics at module init (`isNaN`, `isFiniteNumber`,
    `isInteger`, `isSafeInteger`, `isArray`, brand getters, etc.).
 3. Nested `@__PURE__` on `predicateToRefine(...)` args to `and(...)`.
-4. Restored `isZero` usage inside `oneOfValues` (local `isZeroLiteral` removed
-   after pure annotations made the numeric cluster tree-shake without it).
+4. `isZero` inside `oneOfValues` retained (used for zero-variant tracking in the
+   set path). A local `isZeroLiteral` rewrite was evaluated and **rejected** —
+   not needed once pure annotations made the numeric cluster tree-shake.
 
 ### Rejected
 
-| Alternative                                       | Why                                        |
-| ------------------------------------------------- | ------------------------------------------ |
-| Per-call intrinsic arrows                         | Breaks capture semantics                   |
-| `@__NO_SIDE_EFFECTS__` on exported `define`/`and` | Too broad for consumer argument evaluation |
-| Marking `struct` pure                             | Hides observable construction errors       |
-| Barrel splits / disabling property-read analysis  | Out of scope / unsafe                      |
+| Alternative                                       | Why                                                      |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| Per-call intrinsic arrows                         | Breaks module-init capture semantics                     |
+| `@__NO_SIDE_EFFECTS__` on exported `define`/`and` | Does not safely cover argument evaluation / factories    |
+| Marking `struct` (and similar) pure               | Hides observable construction errors                     |
+| Local `isZeroLiteral` instead of `isZero`         | No demonstrated extra DCE benefit after pure annotations |
+| Barrel splits / disabling property-read analysis  | Out of scope / unsafe                                    |
 
 ## Before / after bundle sizes
 
-Remeasured after the capture fix. Baseline columns: published `1.17.2`,
-published `1.18.0`, and packed pre-change main `f899ece` (sizes match 1.18.0).
-After: current branch working tree.
+Remeasured after the capture fix. Complete unminified / minified / gzip figures
+and tarball checksums: `bench/tree-shaking/results.json`.
 
-Fixtures: `bench/tree-shaking/fixtures/`. Bundlers: esbuild 0.25.0, Rolldown
-1.0.0-beta.27. Values are **minified bytes / gzip-of-minified**.
+Baseline columns below use packed pre-change main `f899ece` (minified sizes
+match published `1.18.0` for every applicable workload). After: packed
+candidate. Values are **unmin / min / gzip-of-min**.
 
-| Workload          | Bundler  | Before minified | After minified | Before gzip | After gzip | Difference                        |
-| ----------------- | -------- | --------------: | -------------: | ----------: | ---------: | --------------------------------- |
-| is-string         | esbuild  |            2381 |            103 |        1034 |        108 | −2278 B (−95.7%) min; −926 B gzip |
-| is-string         | rolldown |            2356 |            104 |        1016 |        106 | −2252 B (−95.6%) min; −910 B gzip |
-| is-number         | esbuild  |            2381 |            195 |        1034 |        158 | −2186 B (−91.8%) min; −876 B gzip |
-| is-number         | rolldown |            2356 |            196 |        1016 |        158 | −2160 B (−91.7%) min; −858 B gzip |
-| and               | esbuild  |            2410 |            189 |        1044 |        152 | −2221 B (−92.2%) min; −892 B gzip |
-| and               | rolldown |            2381 |            182 |        1026 |        149 | −2199 B (−92.4%) min; −877 B gzip |
-| array-of          | esbuild  |            2520 |            239 |        1093 |        191 | −2281 B (−90.5%) min; −902 B gzip |
-| array-of          | rolldown |            2493 |            238 |        1069 |        183 | −2255 B (−90.5%) min; −886 B gzip |
-| struct            | esbuild  |            3854 |           2134 |        1554 |        900 | −1720 B (−44.6%) min; −654 B gzip |
-| struct            | rolldown |            3810 |           2110 |        1525 |        878 | −1700 B (−44.6%) min; −647 B gzip |
-| safe-parse        | esbuild  |            2442 |            163 |        1060 |        142 | −2279 B (−93.3%) min; −918 B gzip |
-| safe-parse        | rolldown |            2417 |            164 |        1041 |        141 | −2253 B (−93.2%) min; −900 B gzip |
-| constraint        | esbuild  |            2461 |            222 |        1067 |        168 | −2239 B (−91.0%) min; −899 B gzip |
-| constraint        | rolldown |            2459 |            245 |        1056 |        171 | −2214 B (−90.0%) min; −885 B gzip |
-| standard-schema   | esbuild  |            2542 |            262 |        1125 |        202 | −2280 B (−89.7%) min; −923 B gzip |
-| standard-schema   | rolldown |            2519 |            259 |        1111 |        200 | −2260 B (−89.7%) min; −911 B gzip |
-| schema-benchmarks | esbuild  |            4719 |           3149 |        1914 |       1351 | −1570 B (−33.3%) min; −563 B gzip |
-| schema-benchmarks | rolldown |            4677 |           3125 |        1881 |       1318 | −1552 B (−33.2%) min; −563 B gzip |
-| broader-exports   | esbuild  |            4335 |           3014 |        1753 |       1278 | −1321 B (−30.5%) min; −475 B gzip |
-| broader-exports   | rolldown |            4291 |           3012 |        1714 |       1247 | −1279 B (−29.8%) min; −467 B gzip |
+### esbuild 0.25.0
 
-`constraint` on **v1.17.2**: N/A (export absent). Pre-change main matched
-published 1.18.0 for every applicable workload above.
+| Workload          | Before (unmin/min/gzip) | After (unmin/min/gzip) | Δ min          |
+| ----------------- | ----------------------: | ---------------------: | -------------- |
+| is-string         |          5760/2381/1034 |            352/103/108 | −2278 (−95.7%) |
+| is-number         |          5760/2381/1034 |            676/195/158 | −2186 (−91.8%) |
+| and               |          5816/2410/1044 |            569/189/152 | −2221 (−92.2%) |
+| array-of          |          6085/2520/1093 |            677/239/191 | −2281 (−90.5%) |
+| struct            |          9073/3854/1554 |          5045/2134/900 | −1720 (−44.6%) |
+| safe-parse        |          5880/2442/1060 |            472/163/142 | −2279 (−93.3%) |
+| constraint        |          5996/2461/1067 |            704/222/168 | −2239 (−91.0%) |
+| standard-schema   |          6030/2542/1125 |            622/262/202 | −2280 (−89.7%) |
+| schema-benchmarks |         11445/4719/1914 |         7855/3149/1351 | −1570 (−33.3%) |
+| broader-exports   |         10611/4335/1753 |         7822/3014/1278 | −1321 (−30.5%) |
 
-Unminified sizes are included in `pnpm bench:treeshake -- --json` output
-(`unminified` / `gzipUnmin` fields).
+### Rolldown 1.0.0-beta.27
+
+| Workload          | Before (unmin/min/gzip) | After (unmin/min/gzip) | Δ min          |
+| ----------------- | ----------------------: | ---------------------: | -------------- |
+| is-string         |         12455/2356/1016 |            484/104/106 | −2252 (−95.6%) |
+| is-number         |         12455/2356/1016 |           1583/196/158 | −2160 (−91.7%) |
+| and               |         12507/2381/1026 |           1035/182/149 | −2199 (−92.4%) |
+| array-of          |         13248/2493/1069 |           1277/238/183 | −2255 (−90.5%) |
+| struct            |         16810/3810/1525 |          7649/2110/878 | −1700 (−44.6%) |
+| safe-parse        |         12569/2417/1041 |            598/164/141 | −2253 (−93.2%) |
+| constraint        |         12897/2459/1056 |           1097/245/171 | −2214 (−90.0%) |
+| standard-schema   |         12942/2519/1111 |            971/259/200 | −2260 (−89.7%) |
+| schema-benchmarks |         19591/4677/1881 |        11131/3125/1318 | −1552 (−33.2%) |
+| broader-exports   |         18770/4291/1714 |        11514/3012/1247 | −1279 (−29.8%) |
+
+`constraint` on **v1.17.2**: N/A (export verified absent).
+
+The `schema-benchmarks` fixture is an **adapted** Schema Benchmarks-style
+product schema workload. It is not a bit-for-bit reproduction of the external
+entry point or bundler configuration.
 
 No workload regressed versus the pre-change baseline.
 
+## Public API compatibility vs `f899ece`
+
+Packed artifact comparison (`bench/tree-shaking/api-compatibility.json`):
+
+| Check                        | Result         |
+| ---------------------------- | -------------- |
+| CJS export names             | identical (87) |
+| ESM export names             | identical (87) |
+| `dist/index.d.ts`            | byte-identical |
+| `package.json` `exports` map | identical      |
+| Runtime `dependencies`       | both empty     |
+| `sideEffects`                | both `false`   |
+
+No public API, declaration, or runtime-dependency changes versus pre-change main.
+
 ## Runtime / safety verification
 
-| Check                                                     | Result                                                  |
-| --------------------------------------------------------- | ------------------------------------------------------- |
-| `pnpm lint`                                               | passed                                                  |
-| `pnpm build`                                              | passed                                                  |
-| `pnpm test`                                               | passed                                                  |
-| `pnpm test:types`                                         | passed                                                  |
-| `pnpm test:package`                                       | passed                                                  |
-| `pnpm test:treeshake`                                     | passed (includes intrinsic-capture on packed + bundles) |
-| Public ESM export names vs main `f899ece`                 | identical (87 exports)                                  |
-| Runtime dependencies                                      | still empty                                             |
-| `pnpm test:typescript-compat` / `test:package:vlt` / Deno | report separately if blocked by environment             |
+| Check                                                        | Result                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                                  | passed                                                                                      |
+| `pnpm build`                                                 | passed                                                                                      |
+| `pnpm test`                                                  | passed (464)                                                                                |
+| `pnpm test:types`                                            | passed                                                                                      |
+| `pnpm test:package`                                          | passed                                                                                      |
+| `pnpm test:treeshake`                                        | passed                                                                                      |
+| `npx jsr publish --dry-run --allow-slow-types --allow-dirty` | passed (local)                                                                              |
+| CI Package Compatibility (Node 22 + 24)                      | passed (incl. tree-shaking suite)                                                           |
+| CI Test Types (TS 5.4–7.0)                                   | passed                                                                                      |
+| `pnpm test:package:vlt`                                      | **env blocker** locally (vlt cannot resolve packed tgz path under this host)                |
+| `pnpm test:typescript-compat 5.7`                            | **env blocker** locally (typescript install into temp consumer fails); covered by CI matrix |
 
 Semantic regressions in `pnpm test:treeshake` cover: unused-marker absence,
-executable bundles, NaN/Infinity/+0/−0, `oneOfValues` linear+set paths,
-`struct` throw-on-invalid when unused, `define(probe())` argument evaluation,
-Map brand / spoofing resistance, and post-init intrinsic replacement.
+executable bundles, NaN/Infinity/+0/−0, `oneOfValues` linear+set paths
+including single-zero-variant distinction, `struct` throw-on-invalid when
+unused, invalid unused `guardIn` / `typedStruct` / `discriminatedUnion`
+construction exceptions, `define(probe())` argument evaluation, Map brand /
+spoofing resistance, post-init intrinsic replacement (numeric + `Array.isArray`
+
+- brand `Map.prototype.has`), and cross-realm built-ins via `node:vm`.
 
 ## CI
 
@@ -176,7 +233,8 @@ Map brand / spoofing resistance, and post-init intrinsic replacement.
 
 - Required helpers for used APIs remain (e.g. `OBJECT_CONSTRUCTOR_SOURCE` with
   `struct`).
-- Pure IIFE removal assumes standard built-in property reads; it is not a claim
-  about arbitrary getters or realm-tampered prototypes at init time.
+- Pure IIFE removal assumes standard built-in property reads for _unused_
+  initializers; it is not unconditional equivalence under modified globals /
+  accessors at init.
 - Unminified esbuild may keep annotated bindings; production minify drops them.
 - Throw-on-construct public factories stay unmarked.
