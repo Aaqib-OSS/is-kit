@@ -356,38 +356,19 @@ const isStringOrNumber = or(isString, isNumberPrimitive);
 const isScalar = oneOf(isString, isNumberPrimitive, isBoolean);
 ```
 
-`or` and `oneOf` are interchangeable. With the same guards they behave the
-same at runtime and infer the same type. Both:
+`or` and `oneOf` share the same runtime behavior and generally provide
+equivalent type narrowing when composing guards. Their type signatures differ
+slightly due to backward compatibility. Both:
 
 - take any number of guards,
 - pass when any one of them passes (more than one may match),
 - evaluate the guards in order and stop at the first match,
-- always return `false` when called with no guards,
-- narrow to the union of the guarded types, including refinements over a shared
-  known input type such as a discriminated union.
+- always return `false` when called with no guards.
 
-```ts
-import { oneOf, or } from 'is-kit';
-
-type AstNode =
-  | { kind: 'identifier'; text: string }
-  | { kind: 'literal'; value: string }
-  | { kind: 'call' };
-type Identifier = Extract<AstNode, { kind: 'identifier' }>;
-type Literal = Extract<AstNode, { kind: 'literal' }>;
-
-const isIdentifier = (node: AstNode): node is Identifier =>
-  node.kind === 'identifier';
-const isLiteral = (node: AstNode): node is Literal => node.kind === 'literal';
-
-// Both are Refine<AstNode, Identifier | Literal>.
-const isIdentifierOrLiteral = or(isIdentifier, isLiteral);
-const isSameGuard = oneOf(isIdentifier, isLiteral);
-```
-
-Pick whichever reads better and stay consistent within a codebase. In the API
-reference, `or` is listed with the logic helpers (`and`, `not`) and `oneOf` with
-the combinators.
+Use `or` when expressing logical alternatives, such as a string or a number. Use
+`oneOf` when describing a collection of possible types, such as the allowed
+types of a scalar value. Both use any-match semantics, so the choice is
+primarily about readability rather than runtime behavior.
 
 Use `not(...)` when you want the complement of an existing guard or refinement.
 
