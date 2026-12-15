@@ -35,3 +35,11 @@ jobs:
         run: pnpm build
       - name: Test packed package consumer
         run: pnpm test:package
+      # WHY: tests/tree-shaking is its own pnpm workspace with allowBuilds.esbuild
+      # true. Do not use --ignore-workspace: that skips the nested allowBuilds and
+      # fails with ERR_PNPM_IGNORED_BUILDS under pnpm 11 while root keeps esbuild
+      # builds disabled.
+      - name: Install tree-shaking tooling
+        run: pnpm --dir tests/tree-shaking install --frozen-lockfile
+      - name: Test packed package tree-shaking
+        run: pnpm test:treeshake

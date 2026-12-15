@@ -73,7 +73,9 @@ const assertValidSchemaKeys = (schema: object): void => {
   }
 };
 
-const isOptionalSchemaField = define<OptionalSchemaField<Predicate<unknown>>>(
+const isOptionalSchemaField = /* @__PURE__ */ define<
+  OptionalSchemaField<Predicate<unknown>>
+>(
   // WHY: Optional fields are represented as a small tagged object so `struct`
   // can distinguish schema metadata from plain predicate functions up front.
   (field) =>

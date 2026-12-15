@@ -6,7 +6,9 @@ import { isZero } from '@/core/primitive';
 // equality semantics (NaN, +0/-0) without Set overhead; use Set when larger.
 const ONE_OF_VALUES_LINEAR_SCAN_MAX = 8;
 
-const isSingleArrayArg = define<readonly [readonly Primitive[]]>(
+const isSingleArrayArg = /* @__PURE__ */ define<
+  readonly [readonly Primitive[]]
+>(
   (value): value is readonly [readonly Primitive[]] =>
     Array.isArray(value) && value.length === 1 && Array.isArray(value[0])
 );

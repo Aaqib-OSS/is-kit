@@ -26,8 +26,13 @@ type TypedArrayView = ArrayBufferView & {
   readonly BYTES_PER_ELEMENT?: unknown;
 };
 
-const BUILTIN_BRAND_SENTINEL = Object.freeze({});
-const nativeIsError = (Error as ErrorConstructorWithIsError).isError;
+// WHY: `@__PURE__` lets unused brand guards drop this frozen sentinel during
+// consumer tree-shaking without changing capture semantics when retained.
+const BUILTIN_BRAND_SENTINEL = /* @__PURE__ */ Object.freeze({});
+// WHY: Property reads are treated as impure by bundlers; a pure IIFE keeps the
+// same module-init capture while allowing unused error-brand helpers to drop.
+const nativeIsError = /* @__PURE__ */ (() =>
+  (Error as ErrorConstructorWithIsError).isError)();
 
 // WHY: Calling captured built-in intrinsics verifies internal slots. Unlike
 // object tags, this rejects Symbol.toStringTag spoofing while still accepting
@@ -60,21 +65,24 @@ const defineIntrinsicBrandGuard = <T>(
     }
   });
 
-const dateGetTime = Date.prototype.getTime;
-const mapHas = Map.prototype.has;
-const setHas = Set.prototype.has;
-const weakMapHas = WeakMap.prototype.has;
-const weakSetHas = WeakSet.prototype.has;
-const regExpSource = getIntrinsicGetter(RegExp.prototype, 'source');
-const arrayBufferByteLength = getIntrinsicGetter(
-  ArrayBuffer.prototype,
-  'byteLength'
-);
-const dataViewBuffer = getIntrinsicGetter(DataView.prototype, 'buffer');
-const typedArrayName = Object.getOwnPropertyDescriptor(
-  Object.getPrototypeOf(Uint8Array.prototype),
-  Symbol.toStringTag
-)?.get;
+// WHY: Pure IIFEs preserve module-init intrinsic capture and let unused brand
+// guards drop these property reads during consumer tree-shaking.
+const dateGetTime = /* @__PURE__ */ (() => Date.prototype.getTime)();
+const mapHas = /* @__PURE__ */ (() => Map.prototype.has)();
+const setHas = /* @__PURE__ */ (() => Set.prototype.has)();
+const weakMapHas = /* @__PURE__ */ (() => WeakMap.prototype.has)();
+const weakSetHas = /* @__PURE__ */ (() => WeakSet.prototype.has)();
+const regExpSource = /* @__PURE__ */ (() =>
+  getIntrinsicGetter(RegExp.prototype, 'source'))();
+const arrayBufferByteLength = /* @__PURE__ */ (() =>
+  getIntrinsicGetter(ArrayBuffer.prototype, 'byteLength'))();
+const dataViewBuffer = /* @__PURE__ */ (() =>
+  getIntrinsicGetter(DataView.prototype, 'buffer'))();
+const typedArrayName = /* @__PURE__ */ (() =>
+  Object.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(Uint8Array.prototype),
+    Symbol.toStringTag
+  )?.get)();
 
 const defineOptionalInstanceGuard = <T>(
   constructor: InstanceCheckTarget<T> | undefined
@@ -91,7 +99,7 @@ const defineOptionalInstanceGuard = <T>(
  *
  * @returns Predicate narrowing to a callable value.
  */
-export const isFunction = define<AnyFunction>(
+export const isFunction = /* @__PURE__ */ define<AnyFunction>(
   (value) => typeof value === 'function'
 );
 
@@ -100,7 +108,7 @@ export const isFunction = define<AnyFunction>(
  *
  * @returns Predicate narrowing to `Record<PropertyKey, unknown>`.
  */
-export const isObject = define<Record<PropertyKey, unknown>>(
+export const isObject = /* @__PURE__ */ define<Record<PropertyKey, unknown>>(
   (value) => typeof value === 'object' && value !== null
 );
 
@@ -114,28 +122,33 @@ const readObjectProperty = (value: unknown, key: PropertyKey): unknown => {
  *
  * @returns Predicate narrowing to `Record<string, unknown>`.
  */
-export const isPlainObject = define<Record<string, unknown>>((value) => {
-  if (!isObject(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  if (proto === null || proto === Object.prototype) return true;
-  // WHY: A parent with a null prototype is only plain when it is a
-  // cross-realm Object.prototype, not an arbitrary Object.create(null) parent.
-  return Object.getPrototypeOf(proto) === null && isObjectPrototype(proto);
-});
+export const isPlainObject = /* @__PURE__ */ define<Record<string, unknown>>(
+  (value) => {
+    if (!isObject(value)) return false;
+    const proto = Object.getPrototypeOf(value);
+    if (proto === null || proto === Object.prototype) return true;
+    // WHY: A parent with a null prototype is only plain when it is a
+    // cross-realm Object.prototype, not an arbitrary Object.create(null) parent.
+    return Object.getPrototypeOf(proto) === null && isObjectPrototype(proto);
+  }
+);
 
 /**
  * Checks whether a value is an array.
  *
  * @returns Predicate narrowing to `readonly unknown[]`.
  */
-export const isArray = define<readonly unknown[]>(Array.isArray);
+// WHY: Pure IIFE captures `Array.isArray` at module init (same pattern as
+// numeric intrinsics) so unused imports drop without re-resolving each call.
+export const isArray = /* @__PURE__ */ (() =>
+  define<readonly unknown[]>(Array.isArray))();
 
 /**
  * Checks whether a value is a valid `Date` instance (not `Invalid Date`).
  *
  * @returns Predicate narrowing to `Date`.
  */
-export const isDate = define<Date>((value) => {
+export const isDate = /* @__PURE__ */ define<Date>((value) => {
   try {
     return !Number.isNaN(dateGetTime.call(value));
   } catch {
@@ -148,8 +161,8 @@ export const isDate = define<Date>((value) => {
  *
  * @returns Predicate narrowing to `RegExp`.
  */
-export const isRegExp = defineIntrinsicBrandGuard<RegExp>((value) =>
-  regExpSource.call(value)
+export const isRegExp = /* @__PURE__ */ defineIntrinsicBrandGuard<RegExp>(
+  (value) => regExpSource.call(value)
 );
 
 /**
@@ -157,17 +170,17 @@ export const isRegExp = defineIntrinsicBrandGuard<RegExp>((value) =>
  *
  * @returns Predicate narrowing to `Map<unknown, unknown>`.
  */
-export const isMap = defineIntrinsicBrandGuard<Map<unknown, unknown>>((value) =>
-  mapHas.call(value, BUILTIN_BRAND_SENTINEL)
-);
+export const isMap = /* @__PURE__ */ defineIntrinsicBrandGuard<
+  Map<unknown, unknown>
+>((value) => mapHas.call(value, BUILTIN_BRAND_SENTINEL));
 
 /**
  * Checks whether a value is a `Set`.
  *
  * @returns Predicate narrowing to `Set<unknown>`.
  */
-export const isSet = defineIntrinsicBrandGuard<Set<unknown>>((value) =>
-  setHas.call(value, BUILTIN_BRAND_SENTINEL)
+export const isSet = /* @__PURE__ */ defineIntrinsicBrandGuard<Set<unknown>>(
+  (value) => setHas.call(value, BUILTIN_BRAND_SENTINEL)
 );
 
 /**
@@ -175,26 +188,26 @@ export const isSet = defineIntrinsicBrandGuard<Set<unknown>>((value) =>
  *
  * @returns Predicate narrowing to `WeakMap<object, unknown>`.
  */
-export const isWeakMap = defineIntrinsicBrandGuard<WeakMap<object, unknown>>(
-  (value) => weakMapHas.call(value, BUILTIN_BRAND_SENTINEL)
-);
+export const isWeakMap = /* @__PURE__ */ defineIntrinsicBrandGuard<
+  WeakMap<object, unknown>
+>((value) => weakMapHas.call(value, BUILTIN_BRAND_SENTINEL));
 
 /**
  * Checks whether a value is a `WeakSet`.
  *
  * @returns Predicate narrowing to `WeakSet<object>`.
  */
-export const isWeakSet = defineIntrinsicBrandGuard<WeakSet<object>>((value) =>
-  weakSetHas.call(value, BUILTIN_BRAND_SENTINEL)
-);
+export const isWeakSet = /* @__PURE__ */ defineIntrinsicBrandGuard<
+  WeakSet<object>
+>((value) => weakSetHas.call(value, BUILTIN_BRAND_SENTINEL));
 
 /**
  * Checks whether a value is promise-like (has a `then` function).
  *
  * @returns Predicate narrowing to `PromiseLike<unknown>`.
  */
-export const isPromiseLike = define<PromiseLike<unknown>>((value) =>
-  isFunction(readObjectProperty(value, 'then'))
+export const isPromiseLike = /* @__PURE__ */ define<PromiseLike<unknown>>(
+  (value) => isFunction(readObjectProperty(value, 'then'))
 );
 
 /**
@@ -210,7 +223,7 @@ export const isPromiseLike = define<PromiseLike<unknown>>((value) =>
  *
  * @returns Predicate narrowing to `Iterable<unknown>`.
  */
-export const isIterable = define<Iterable<unknown>>((value) =>
+export const isIterable = /* @__PURE__ */ define<Iterable<unknown>>((value) =>
   isFunction(
     // WHY: Primitive strings are iterable but are not objects, so read their
     // iterator method directly instead of through the object-only helper.
@@ -229,8 +242,8 @@ export const isIterable = define<Iterable<unknown>>((value) =>
  *
  * @returns Predicate narrowing to `AsyncIterable<unknown>`.
  */
-export const isAsyncIterable = define<AsyncIterable<unknown>>((value) =>
-  isFunction(readObjectProperty(value, Symbol.asyncIterator))
+export const isAsyncIterable = /* @__PURE__ */ define<AsyncIterable<unknown>>(
+  (value) => isFunction(readObjectProperty(value, Symbol.asyncIterator))
 );
 
 /**
@@ -238,9 +251,10 @@ export const isAsyncIterable = define<AsyncIterable<unknown>>((value) =>
  *
  * @returns Predicate narrowing to `ArrayBuffer`.
  */
-export const isArrayBuffer = defineIntrinsicBrandGuard<ArrayBuffer>((value) =>
-  arrayBufferByteLength.call(value)
-);
+export const isArrayBuffer =
+  /* @__PURE__ */ defineIntrinsicBrandGuard<ArrayBuffer>((value) =>
+    arrayBufferByteLength.call(value)
+  );
 
 /**
  * Checks whether a value is a `DataView`.
@@ -248,9 +262,10 @@ export const isArrayBuffer = defineIntrinsicBrandGuard<ArrayBuffer>((value) =>
  * @returns Predicate narrowing to `DataView`.
  */
 // WHY: Preserve the non-generic spelling in emitted declarations for TS 5.4–5.6.
-export const isDataView: Guard<DataView> = defineIntrinsicBrandGuard((value) =>
-  dataViewBuffer.call(value)
-);
+export const isDataView: Guard<DataView> =
+  /* @__PURE__ */ defineIntrinsicBrandGuard((value) =>
+    dataViewBuffer.call(value)
+  );
 
 /**
  * Checks whether a value is a typed array view (any `ArrayBufferView` except DataView).
@@ -261,9 +276,10 @@ export const isDataView: Guard<DataView> = defineIntrinsicBrandGuard((value) =>
 // internal TypedArray name without trusting a spoofable property. It returns
 // undefined for DataView and other values instead of rejecting them by exception.
 // WHY: Preserve the non-generic spelling in emitted declarations for TS 5.4–5.6.
-export const isTypedArray: Guard<TypedArrayView> = define<TypedArrayView>(
-  (value) => typedArrayName?.call(value) !== undefined
-);
+export const isTypedArray: Guard<TypedArrayView> =
+  /* @__PURE__ */ define<TypedArrayView>(
+    (value) => typedArrayName?.call(value) !== undefined
+  );
 
 /**
  * Checks whether a value is an `Error`.
@@ -274,7 +290,7 @@ export const isTypedArray: Guard<TypedArrayView> = define<TypedArrayView>(
 // WHY: Error.isError verifies the internal Error brand across realms without
 // trusting Symbol.toStringTag. Older runtimes lack it, so retain the tag
 // fallback and its spoofing limitation there to preserve cross-realm compatibility.
-export const isError = define<Error>((value) => {
+export const isError = /* @__PURE__ */ define<Error>((value) => {
   try {
     return typeof nativeIsError === 'function'
       ? nativeIsError(value)
@@ -289,7 +305,7 @@ export const isError = define<Error>((value) => {
  *
  * @returns Predicate narrowing to `URL` when supported; otherwise always false.
  */
-export const isURL = defineOptionalInstanceGuard<URL>(
+export const isURL = /* @__PURE__ */ defineOptionalInstanceGuard<URL>(
   typeof URL === 'undefined' ? undefined : URL
 );
 
@@ -298,7 +314,7 @@ export const isURL = defineOptionalInstanceGuard<URL>(
  *
  * @returns Predicate narrowing to `Blob` when supported; otherwise always false.
  */
-export const isBlob = defineOptionalInstanceGuard<Blob>(
+export const isBlob = /* @__PURE__ */ defineOptionalInstanceGuard<Blob>(
   typeof Blob === 'undefined' ? undefined : Blob
 );
 
@@ -307,7 +323,7 @@ export const isBlob = defineOptionalInstanceGuard<Blob>(
  *
  * @returns Predicate narrowing to `File` when supported; otherwise always false.
  */
-export const isFile = defineOptionalInstanceGuard<File>(
+export const isFile = /* @__PURE__ */ defineOptionalInstanceGuard<File>(
   typeof File === 'undefined' ? undefined : File
 );
 
