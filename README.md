@@ -356,6 +356,39 @@ const isStringOrNumber = or(isString, isNumberPrimitive);
 const isScalar = oneOf(isString, isNumberPrimitive, isBoolean);
 ```
 
+`or` and `oneOf` are interchangeable. With the same guards they behave the
+same at runtime and infer the same type. Both:
+
+- take any number of guards,
+- pass when any one of them passes (more than one may match),
+- evaluate the guards in order and stop at the first match,
+- always return `false` when called with no guards,
+- narrow to the union of the guarded types, including refinements over a shared
+  known input type such as a discriminated union.
+
+```ts
+import { oneOf, or } from 'is-kit';
+
+type AstNode =
+  | { kind: 'identifier'; text: string }
+  | { kind: 'literal'; value: string }
+  | { kind: 'call' };
+type Identifier = Extract<AstNode, { kind: 'identifier' }>;
+type Literal = Extract<AstNode, { kind: 'literal' }>;
+
+const isIdentifier = (node: AstNode): node is Identifier =>
+  node.kind === 'identifier';
+const isLiteral = (node: AstNode): node is Literal => node.kind === 'literal';
+
+// Both are Refine<AstNode, Identifier | Literal>.
+const isIdentifierOrLiteral = or(isIdentifier, isLiteral);
+const isSameGuard = oneOf(isIdentifier, isLiteral);
+```
+
+Pick whichever reads better and stay consistent within a codebase. In the API
+reference, `or` is listed with the logic helpers (`and`, `not`) and `oneOf` with
+the combinators.
+
 Use `not(...)` when you want the complement of an existing guard or refinement.
 
 ### 4. Validate object shapes
