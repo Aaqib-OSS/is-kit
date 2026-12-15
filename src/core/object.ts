@@ -138,11 +138,10 @@ export const isPlainObject = /* @__PURE__ */ define<Record<string, unknown>>(
  *
  * @returns Predicate narrowing to `readonly unknown[]`.
  */
-// WHY: Arrow-wrap `Array.isArray` so unused imports are not blocked by a
-// property-read argument under `@__PURE__` (same as numeric intrinsics).
-export const isArray = /* @__PURE__ */ define<readonly unknown[]>((value) =>
-  Array.isArray(value)
-);
+// WHY: Pure IIFE captures `Array.isArray` at module init (same pattern as
+// numeric intrinsics) so unused imports drop without re-resolving each call.
+export const isArray = /* @__PURE__ */ (() =>
+  define<readonly unknown[]>(Array.isArray))();
 
 /**
  * Checks whether a value is a valid `Date` instance (not `Invalid Date`).

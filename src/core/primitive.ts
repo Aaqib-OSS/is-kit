@@ -26,12 +26,10 @@ export const isNumberPrimitive = /* @__PURE__ */ define<number>(
  * Equivalent to `Number.isNaN(value)` without coercion.
  * @returns Predicate narrowing to `number` (`NaN` only).
  */
-// WHY: Wrap the intrinsic in an arrow so `@__PURE__` can drop this binding when
-// unused. Passing `Number.isNaN` directly keeps a property-read side effect that
-// prevents removal in esbuild/Rolldown.
-export const isNaN = /* @__PURE__ */ define<number>((value) =>
-  Number.isNaN(value)
-);
+// WHY: Pure IIFE keeps module-init capture of `Number.isNaN` (so later global
+// replacement does not affect the guard) while still letting unused imports
+// drop. A per-call `Number.isNaN(value)` arrow would re-resolve the property.
+export const isNaN = /* @__PURE__ */ (() => define<number>(Number.isNaN))();
 
 /**
  * Checks whether a value is an infinite number (±Infinity).
@@ -51,10 +49,10 @@ export const isInfiniteNumber = /* @__PURE__ */ and(
  * Checks whether a number is finite.
  * @returns Refinement that accepts only finite numbers.
  */
-// WHY: Same property-read tree-shaking constraint as `isNaN` / `isInteger`.
-export const isFiniteNumber = /* @__PURE__ */ predicateToRefine<number>((n) =>
-  Number.isFinite(n)
-);
+// WHY: Capture `Number.isFinite` at module init inside a pure IIFE (same as
+// `isNaN` / `isInteger`) so unused imports drop without losing capture.
+export const isFiniteNumber = /* @__PURE__ */ (() =>
+  predicateToRefine<number>(Number.isFinite))();
 /**
  * Checks whether a value is a finite number.
  *
@@ -71,9 +69,8 @@ export const isNumber = /* @__PURE__ */ and(isNumberPrimitive, isFiniteNumber);
  * Equivalent to `Number.isInteger(value)`.
  * @returns Predicate narrowing to integer `number`.
  */
-export const isInteger = /* @__PURE__ */ define<number>((value) =>
-  Number.isInteger(value)
-);
+export const isInteger = /* @__PURE__ */ (() =>
+  define<number>(Number.isInteger))();
 
 /**
  * Checks whether a value is a safe integer.
@@ -81,9 +78,8 @@ export const isInteger = /* @__PURE__ */ define<number>((value) =>
  * Equivalent to `Number.isSafeInteger(value)`.
  * @returns Predicate narrowing to safe-integer `number`.
  */
-export const isSafeInteger = /* @__PURE__ */ define<number>((value) =>
-  Number.isSafeInteger(value)
-);
+export const isSafeInteger = /* @__PURE__ */ (() =>
+  define<number>(Number.isSafeInteger))();
 
 /**
  * Checks whether a value is a positive finite number (> 0).

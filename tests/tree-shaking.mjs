@@ -4,11 +4,13 @@
  *
  * Uses pinned esbuild and Rolldown from tests/tree-shaking/. Asserts that
  * unused guard initializers are dropped, required code remains, bundled
- * programs execute correctly, factory construction exceptions stay observable,
- * and `@__PURE__` annotations survive package compilation.
+ * programs execute correctly, intrinsic captures survive global replacement,
+ * factory construction exceptions stay observable, and `@__PURE__` annotations
+ * survive package compilation.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import {
   existsSync,
   mkdirSync,
@@ -89,10 +91,10 @@ const sizeOf = (code) => ({
   gzip: gzipSync(code, { level: GZIP_LEVEL }).length
 });
 
-const importBundled = async (code, exportName = 'run') => {
+const importBundled = async (code, tag = 'run') => {
   const file = join(
     consumerDirectory,
-    `bundle-${exportName}-${Math.random().toString(16).slice(2)}.mjs`
+    `bundle-${tag}-${Math.random().toString(16).slice(2)}.mjs`
   );
   writeFileSync(file, code);
   return import(`${pathToFileURL(file).href}?t=${Date.now()}`);
@@ -106,7 +108,7 @@ const ensureTooling = async () => {
   );
   if (!existsSync(esbuildEntry) || !existsSync(rolldownEntry)) {
     throw new Error(
-      'Tree-shaking tooling is missing. Run: pnpm --dir tests/tree-shaking install --ignore-workspace --frozen-lockfile'
+      'Tree-shaking tooling is missing. Run: pnpm --dir tests/tree-shaking install --frozen-lockfile'
     );
   }
   const esbuild = await import(pathToFileURL(esbuildEntry).href);
@@ -144,6 +146,20 @@ async function bundleRolldown(rolldown, entry, minify) {
     await bundle.close();
   }
 }
+
+/**
+ * Replace a built-in after the module under test has initialized, then restore.
+ * Isolates capture-semantics checks from other tests.
+ */
+const withReplacedIntrinsic = (host, key, replacement, runCheck) => {
+  const original = host[key];
+  try {
+    host[key] = replacement;
+    return runCheck();
+  } finally {
+    host[key] = original;
+  }
+};
 
 try {
   const { esbuild, rolldown } = await ensureTooling();
@@ -210,7 +226,6 @@ try {
     `tree-shaking regressions | esbuild ${bundlers[0].version} | rolldown ${bundlers[1].version} | target ${TARGET}`
   );
 
-  // --- is-string: unused initializers dropped, guard still works ---
   {
     const entry = join(consumerDirectory, 'is-string.mjs');
     writeFileSync(
@@ -246,7 +261,6 @@ export const run = (input) => isString(input);
     }
   }
 
-  // --- is-number: composed guard works; object brand helpers stay out ---
   {
     const entry = join(consumerDirectory, 'is-number.mjs');
     writeFileSync(
@@ -271,13 +285,198 @@ export const run = (input) => isNumber(input);
       assert.equal(mod.run(1), true);
       assert.equal(mod.run(Number.NaN), false);
       assert.equal(mod.run(Infinity), false);
+      assert.equal(mod.run(-0), true);
       console.log(
         `ok ${bundler.name.padEnd(8)} is-number        min=${sizes.minified} gzip=${sizes.gzip}`
       );
     }
   }
 
-  // --- struct: validates objects; unused brand guards stay out ---
+  {
+    const requireConsumer = createRequire(
+      join(consumerDirectory, 'package.json')
+    );
+    const kit = requireConsumer('is-kit');
+
+    withReplacedIntrinsic(
+      Number,
+      'isNaN',
+      () => true,
+      () => {
+        assert.equal(
+          kit.isNaN(1),
+          false,
+          'isNaN must keep the Number.isNaN captured at module init'
+        );
+        assert.equal(kit.isNaN(Number.NaN), true);
+      }
+    );
+
+    withReplacedIntrinsic(
+      Number,
+      'isFinite',
+      () => true,
+      () => {
+        assert.equal(
+          kit.isFiniteNumber(Infinity),
+          false,
+          'isFiniteNumber must keep Number.isFinite captured at module init'
+        );
+        assert.equal(kit.isNumber(Infinity), false);
+        assert.equal(kit.isNumber(1), true);
+      }
+    );
+
+    withReplacedIntrinsic(
+      Number,
+      'isInteger',
+      () => true,
+      () => {
+        assert.equal(
+          kit.isInteger(1.5),
+          false,
+          'isInteger must keep Number.isInteger captured at module init'
+        );
+        assert.equal(kit.isInteger(2), true);
+      }
+    );
+
+    withReplacedIntrinsic(
+      Number,
+      'isSafeInteger',
+      () => true,
+      () => {
+        assert.equal(
+          kit.isSafeInteger(Number.MAX_SAFE_INTEGER + 1),
+          false,
+          'isSafeInteger must keep Number.isSafeInteger captured at module init'
+        );
+        assert.equal(kit.isSafeInteger(2), true);
+      }
+    );
+
+    withReplacedIntrinsic(
+      Array,
+      'isArray',
+      () => true,
+      () => {
+        assert.equal(
+          kit.isArray({}),
+          false,
+          'isArray must keep Array.isArray captured at module init'
+        );
+        assert.equal(kit.isArray([]), true);
+      }
+    );
+
+    console.log('ok packed   intrinsic-capture');
+
+    const captureEntry = join(consumerDirectory, 'intrinsic-capture.mjs');
+    writeFileSync(
+      captureEntry,
+      `import { isNaN, isFiniteNumber, isInteger, isSafeInteger, isArray, isNumber } from 'is-kit';
+export const run = {
+  isNaN,
+  isFiniteNumber,
+  isInteger,
+  isSafeInteger,
+  isArray,
+  isNumber
+};
+`
+    );
+
+    for (const bundler of bundlers) {
+      const minified = await bundler.bundle(captureEntry, true);
+      const mod = await importBundled(minified, `capture-${bundler.name}`);
+      const guards = mod.run;
+
+      withReplacedIntrinsic(
+        Number,
+        'isNaN',
+        () => true,
+        () => {
+          assert.equal(guards.isNaN(1), false, `${bundler.name} bundled isNaN`);
+        }
+      );
+      withReplacedIntrinsic(
+        Number,
+        'isFinite',
+        () => true,
+        () => {
+          assert.equal(
+            guards.isFiniteNumber(Infinity),
+            false,
+            `${bundler.name} bundled isFiniteNumber`
+          );
+          assert.equal(guards.isNumber(Infinity), false);
+        }
+      );
+      withReplacedIntrinsic(
+        Number,
+        'isInteger',
+        () => true,
+        () => {
+          assert.equal(
+            guards.isInteger(1.5),
+            false,
+            `${bundler.name} bundled isInteger`
+          );
+        }
+      );
+      withReplacedIntrinsic(
+        Number,
+        'isSafeInteger',
+        () => true,
+        () => {
+          assert.equal(
+            guards.isSafeInteger(Number.MAX_SAFE_INTEGER + 1),
+            false,
+            `${bundler.name} bundled isSafeInteger`
+          );
+        }
+      );
+      withReplacedIntrinsic(
+        Array,
+        'isArray',
+        () => true,
+        () => {
+          assert.equal(
+            guards.isArray({}),
+            false,
+            `${bundler.name} bundled isArray`
+          );
+        }
+      );
+
+      console.log(`ok ${bundler.name.padEnd(8)} intrinsic-capture`);
+    }
+  }
+
+  {
+    const entry = join(consumerDirectory, 'one-of-values.mjs');
+    writeFileSync(
+      entry,
+      `import { oneOfValues } from 'is-kit';
+const linear = oneOfValues(0, -0, Number.NaN, 'a');
+const setPath = oneOfValues(0, -0, 1, 2, 3, 4, 5, 6, 7, 8, Number.NaN);
+export const run = { linear, setPath };
+`
+    );
+    for (const bundler of bundlers) {
+      const minified = await bundler.bundle(entry, true);
+      const mod = await importBundled(minified, `one-of-${bundler.name}`);
+      for (const name of ['linear', 'setPath']) {
+        const guard = mod.run[name];
+        assert.equal(guard(0), true, `${bundler.name} ${name} +0`);
+        assert.equal(guard(-0), true, `${bundler.name} ${name} -0`);
+        assert.equal(guard(Number.NaN), true, `${bundler.name} ${name} NaN`);
+        assert.equal(guard(9), false, `${bundler.name} ${name} miss`);
+      }
+      console.log(`ok ${bundler.name.padEnd(8)} one-of-values`);
+    }
+  }
+
   {
     const entry = join(consumerDirectory, 'struct.mjs');
     writeFileSync(
@@ -301,7 +500,6 @@ export const run = (input) => guard(input);
     }
   }
 
-  // --- struct construction exceptions remain observable when unused ---
   {
     const entry = join(consumerDirectory, 'struct-throws.mjs');
     writeFileSync(
@@ -324,7 +522,6 @@ export const ran = true;
     }
   }
 
-  // --- user argument side effects are not dropped for unmarked define() ---
   {
     const entry = join(consumerDirectory, 'side-effect-arg.mjs');
     writeFileSync(
@@ -351,7 +548,6 @@ export const getCalls = () => calls;
     }
   }
 
-  // --- brand check / spoofing resistance for a used intrinsic guard ---
   {
     const entry = join(consumerDirectory, 'is-map.mjs');
     writeFileSync(
