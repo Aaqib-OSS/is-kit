@@ -70,6 +70,12 @@ describe('equalsKey', () => {
     expect(isUser(nil)).toBe(true);
   });
 
+  it('matches a checked key without requiring unrelated properties', () => {
+    const isPaid = equalsKey('kind', 'paid');
+
+    expect(isPaid({ kind: 'paid' })).toBe(true);
+  });
+
   it('does not match missing keys even when target is undefined', () => {
     const isKindUndefined = equalsKey('kind', undefined);
 
