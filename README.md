@@ -356,6 +356,20 @@ const isStringOrNumber = or(isString, isNumberPrimitive);
 const isScalar = oneOf(isString, isNumberPrimitive, isBoolean);
 ```
 
+`or` and `oneOf` share the same runtime behavior and generally provide
+equivalent type narrowing when composing guards. Their type signatures differ
+slightly due to backward compatibility. Both:
+
+- take any number of guards,
+- pass when any one of them passes (more than one may match),
+- evaluate the guards in order and stop at the first match,
+- always return `false` when called with no guards.
+
+Use `or` when expressing logical alternatives, such as a string or a number. Use
+`oneOf` when describing a collection of possible types, such as the allowed
+types of a scalar value. Both use any-match semantics, so the choice is
+primarily about readability rather than runtime behavior.
+
 Use `not(...)` when you want the complement of an existing guard or refinement.
 
 ### 4. Validate object shapes
