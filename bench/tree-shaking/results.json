@@ -1,7 +1,7 @@
 {
   "meta": {
-    "measuredAt": "2026-12-15T16:35:16.271Z",
-    "candidateCommit": "3db03538c6fd1555de9d3be07d6d955b8db64eec",
+    "measuredAt": "2026-12-15T16:37:35.190Z",
+    "candidateCommit": "e1ff1ecab19aae5f4a3ad72936018c5ebf5957fd",
     "preChangeMain": "f899ece6e606095361ee4baf63e2d4e22a1b4186",
     "fixturesDir": "bench/tree-shaking/fixtures",
     "gzipLevel": 9,
@@ -97,7 +97,7 @@
           "rolldown": {
             "unminified": 18631,
             "minified": 4291,
-            "gzipUnmin": 4963,
+            "gzipUnmin": 4964,
             "gzipMin": 1714
           }
         },
@@ -116,7 +116,7 @@
           "rolldown": {
             "unminified": 12316,
             "minified": 2356,
-            "gzipUnmin": 3102,
+            "gzipUnmin": 3101,
             "gzipMin": 1016
           }
         },
@@ -176,7 +176,7 @@
           "rolldown": {
             "unminified": 12803,
             "minified": 2519,
-            "gzipUnmin": 3314,
+            "gzipUnmin": 3313,
             "gzipMin": 1111
           }
         },
@@ -185,7 +185,7 @@
           "esbuild": {
             "unminified": 9063,
             "minified": 3854,
-            "gzipUnmin": 2355,
+            "gzipUnmin": 2356,
             "gzipMin": 1557
           },
           "rolldown": {
@@ -218,7 +218,7 @@
           "esbuild": {
             "unminified": 5806,
             "minified": 2410,
-            "gzipUnmin": 1617,
+            "gzipUnmin": 1618,
             "gzipMin": 1044
           },
           "rolldown": {
@@ -233,7 +233,7 @@
           "esbuild": {
             "unminified": 6075,
             "minified": 2520,
-            "gzipUnmin": 1697,
+            "gzipUnmin": 1699,
             "gzipMin": 1093
           },
           "rolldown": {
@@ -248,13 +248,13 @@
           "esbuild": {
             "unminified": 10601,
             "minified": 4335,
-            "gzipUnmin": 2828,
+            "gzipUnmin": 2829,
             "gzipMin": 1753
           },
           "rolldown": {
             "unminified": 18760,
             "minified": 4291,
-            "gzipUnmin": 5032,
+            "gzipUnmin": 5031,
             "gzipMin": 1714
           }
         },
@@ -263,7 +263,7 @@
           "esbuild": {
             "unminified": 5986,
             "minified": 2461,
-            "gzipUnmin": 1674,
+            "gzipUnmin": 1676,
             "gzipMin": 1067
           },
           "rolldown": {
@@ -278,7 +278,7 @@
           "esbuild": {
             "unminified": 5750,
             "minified": 2381,
-            "gzipUnmin": 1595,
+            "gzipUnmin": 1597,
             "gzipMin": 1034
           },
           "rolldown": {
@@ -293,7 +293,7 @@
           "esbuild": {
             "unminified": 5750,
             "minified": 2381,
-            "gzipUnmin": 1595,
+            "gzipUnmin": 1597,
             "gzipMin": 1034
           },
           "rolldown": {
@@ -308,7 +308,7 @@
           "esbuild": {
             "unminified": 5870,
             "minified": 2442,
-            "gzipUnmin": 1642,
+            "gzipUnmin": 1644,
             "gzipMin": 1060
           },
           "rolldown": {
@@ -323,13 +323,13 @@
           "esbuild": {
             "unminified": 11435,
             "minified": 4719,
-            "gzipUnmin": 3008,
+            "gzipUnmin": 3007,
             "gzipMin": 1914
           },
           "rolldown": {
             "unminified": 19581,
             "minified": 4677,
-            "gzipUnmin": 5209,
+            "gzipUnmin": 5208,
             "gzipMin": 1881
           }
         },
@@ -338,7 +338,7 @@
           "esbuild": {
             "unminified": 6020,
             "minified": 2542,
-            "gzipUnmin": 1715,
+            "gzipUnmin": 1716,
             "gzipMin": 1125
           },
           "rolldown": {
@@ -353,7 +353,7 @@
           "esbuild": {
             "unminified": 9063,
             "minified": 3854,
-            "gzipUnmin": 2354,
+            "gzipUnmin": 2355,
             "gzipMin": 1554
           },
           "rolldown": {
@@ -387,13 +387,13 @@
           "esbuild": {
             "unminified": 5816,
             "minified": 2410,
-            "gzipUnmin": 1622,
+            "gzipUnmin": 1620,
             "gzipMin": 1044
           },
           "rolldown": {
             "unminified": 12507,
             "minified": 2381,
-            "gzipUnmin": 3188,
+            "gzipUnmin": 3187,
             "gzipMin": 1026
           }
         },
@@ -402,13 +402,13 @@
           "esbuild": {
             "unminified": 6085,
             "minified": 2520,
-            "gzipUnmin": 1703,
+            "gzipUnmin": 1701,
             "gzipMin": 1093
           },
           "rolldown": {
             "unminified": 13248,
             "minified": 2493,
-            "gzipUnmin": 3476,
+            "gzipUnmin": 3475,
             "gzipMin": 1069
           }
         },
@@ -417,13 +417,13 @@
           "esbuild": {
             "unminified": 10611,
             "minified": 4335,
-            "gzipUnmin": 2833,
+            "gzipUnmin": 2831,
             "gzipMin": 1753
           },
           "rolldown": {
             "unminified": 18770,
             "minified": 4291,
-            "gzipUnmin": 5035,
+            "gzipUnmin": 5034,
             "gzipMin": 1714
           }
         },
@@ -432,13 +432,13 @@
           "esbuild": {
             "unminified": 5996,
             "minified": 2461,
-            "gzipUnmin": 1680,
+            "gzipUnmin": 1677,
             "gzipMin": 1067
           },
           "rolldown": {
             "unminified": 12897,
             "minified": 2459,
-            "gzipUnmin": 3323,
+            "gzipUnmin": 3322,
             "gzipMin": 1056
           }
         },
@@ -447,7 +447,7 @@
           "esbuild": {
             "unminified": 5760,
             "minified": 2381,
-            "gzipUnmin": 1601,
+            "gzipUnmin": 1599,
             "gzipMin": 1034
           },
           "rolldown": {
@@ -462,13 +462,13 @@
           "esbuild": {
             "unminified": 5760,
             "minified": 2381,
-            "gzipUnmin": 1601,
+            "gzipUnmin": 1599,
             "gzipMin": 1034
           },
           "rolldown": {
             "unminified": 12455,
             "minified": 2356,
-            "gzipUnmin": 3174,
+            "gzipUnmin": 3173,
             "gzipMin": 1016
           }
         },
@@ -477,13 +477,13 @@
           "esbuild": {
             "unminified": 5880,
             "minified": 2442,
-            "gzipUnmin": 1648,
+            "gzipUnmin": 1646,
             "gzipMin": 1060
           },
           "rolldown": {
             "unminified": 12569,
             "minified": 2417,
-            "gzipUnmin": 3220,
+            "gzipUnmin": 3219,
             "gzipMin": 1041
           }
         },
@@ -492,13 +492,13 @@
           "esbuild": {
             "unminified": 11445,
             "minified": 4719,
-            "gzipUnmin": 3012,
+            "gzipUnmin": 3011,
             "gzipMin": 1914
           },
           "rolldown": {
             "unminified": 19591,
             "minified": 4677,
-            "gzipUnmin": 5212,
+            "gzipUnmin": 5211,
             "gzipMin": 1881
           }
         },
@@ -507,13 +507,13 @@
           "esbuild": {
             "unminified": 6030,
             "minified": 2542,
-            "gzipUnmin": 1720,
+            "gzipUnmin": 1718,
             "gzipMin": 1125
           },
           "rolldown": {
             "unminified": 12942,
             "minified": 2519,
-            "gzipUnmin": 3387,
+            "gzipUnmin": 3386,
             "gzipMin": 1111
           }
         },
@@ -522,7 +522,7 @@
           "esbuild": {
             "unminified": 9073,
             "minified": 3854,
-            "gzipUnmin": 2359,
+            "gzipUnmin": 2357,
             "gzipMin": 1554
           },
           "rolldown": {
@@ -535,12 +535,12 @@
       }
     },
     {
-      "id": "candidate-3db0353",
+      "id": "candidate-e1ff1ec",
       "note": "local working tree build (candidate)",
       "installedVersion": "1.18.0",
       "tarball": "is-kit-1.18.0.tgz",
       "tarballSha256": "7bbf1f2c5aff7d21966cfe87e762ffb2fa9ecb0ccd364dd39c9f66a3eb679ad2",
-      "candidateCommit": "3db03538c6fd1555de9d3be07d6d955b8db64eec",
+      "candidateCommit": "e1ff1ecab19aae5f4a3ad72936018c5ebf5957fd",
       "packageExports": {
         ".": {
           "types": "./dist/index.d.ts",
@@ -556,13 +556,13 @@
           "esbuild": {
             "unminified": 569,
             "minified": 189,
-            "gzipUnmin": 310,
+            "gzipUnmin": 308,
             "gzipMin": 152
           },
           "rolldown": {
             "unminified": 1035,
             "minified": 182,
-            "gzipUnmin": 524,
+            "gzipUnmin": 523,
             "gzipMin": 149
           }
         },
@@ -571,13 +571,13 @@
           "esbuild": {
             "unminified": 677,
             "minified": 239,
-            "gzipUnmin": 371,
+            "gzipUnmin": 370,
             "gzipMin": 191
           },
           "rolldown": {
             "unminified": 1277,
             "minified": 238,
-            "gzipUnmin": 661,
+            "gzipUnmin": 659,
             "gzipMin": 183
           }
         },
@@ -586,13 +586,13 @@
           "esbuild": {
             "unminified": 7822,
             "minified": 3014,
-            "gzipUnmin": 2192,
+            "gzipUnmin": 2189,
             "gzipMin": 1278
           },
           "rolldown": {
             "unminified": 11514,
             "minified": 3012,
-            "gzipUnmin": 3481,
+            "gzipUnmin": 3477,
             "gzipMin": 1247
           }
         },
@@ -601,13 +601,13 @@
           "esbuild": {
             "unminified": 704,
             "minified": 222,
-            "gzipUnmin": 355,
+            "gzipUnmin": 353,
             "gzipMin": 168
           },
           "rolldown": {
             "unminified": 1097,
             "minified": 245,
-            "gzipUnmin": 556,
+            "gzipUnmin": 554,
             "gzipMin": 171
           }
         },
@@ -616,13 +616,13 @@
           "esbuild": {
             "unminified": 676,
             "minified": 195,
-            "gzipUnmin": 326,
+            "gzipUnmin": 324,
             "gzipMin": 158
           },
           "rolldown": {
             "unminified": 1583,
             "minified": 196,
-            "gzipUnmin": 695,
+            "gzipUnmin": 694,
             "gzipMin": 158
           }
         },
@@ -631,13 +631,13 @@
           "esbuild": {
             "unminified": 352,
             "minified": 103,
-            "gzipUnmin": 230,
+            "gzipUnmin": 228,
             "gzipMin": 108
           },
           "rolldown": {
             "unminified": 484,
             "minified": 104,
-            "gzipUnmin": 296,
+            "gzipUnmin": 294,
             "gzipMin": 106
           }
         },
@@ -646,13 +646,13 @@
           "esbuild": {
             "unminified": 472,
             "minified": 163,
-            "gzipUnmin": 280,
+            "gzipUnmin": 278,
             "gzipMin": 142
           },
           "rolldown": {
             "unminified": 598,
             "minified": 164,
-            "gzipUnmin": 346,
+            "gzipUnmin": 344,
             "gzipMin": 141
           }
         },
@@ -661,13 +661,13 @@
           "esbuild": {
             "unminified": 7855,
             "minified": 3149,
-            "gzipUnmin": 2188,
+            "gzipUnmin": 2187,
             "gzipMin": 1351
           },
           "rolldown": {
             "unminified": 11131,
             "minified": 3125,
-            "gzipUnmin": 3429,
+            "gzipUnmin": 3428,
             "gzipMin": 1318
           }
         },
@@ -676,13 +676,13 @@
           "esbuild": {
             "unminified": 622,
             "minified": 262,
-            "gzipUnmin": 349,
+            "gzipUnmin": 346,
             "gzipMin": 202
           },
           "rolldown": {
             "unminified": 971,
             "minified": 259,
-            "gzipUnmin": 523,
+            "gzipUnmin": 520,
             "gzipMin": 200
           }
         },
@@ -691,13 +691,13 @@
           "esbuild": {
             "unminified": 5045,
             "minified": 2134,
-            "gzipUnmin": 1423,
+            "gzipUnmin": 1420,
             "gzipMin": 900
           },
           "rolldown": {
             "unminified": 7649,
             "minified": 2110,
-            "gzipUnmin": 2404,
+            "gzipUnmin": 2400,
             "gzipMin": 878
           }
         }
