@@ -7,14 +7,16 @@ import { define } from './define';
  *
  * @returns Predicate narrowing to `string`.
  */
-export const isString = define<string>((value) => typeof value === 'string');
+export const isString = /* @__PURE__ */ define<string>(
+  (value) => typeof value === 'string'
+);
 
 /**
  * Checks whether a value is a number primitive (may include NaN/±Infinity).
  *
  * @returns Predicate narrowing to `number` (primitive-only).
  */
-export const isNumberPrimitive = define<number>(
+export const isNumberPrimitive = /* @__PURE__ */ define<number>(
   (value) => typeof value === 'number'
 );
 
@@ -24,22 +26,35 @@ export const isNumberPrimitive = define<number>(
  * Equivalent to `Number.isNaN(value)` without coercion.
  * @returns Predicate narrowing to `number` (`NaN` only).
  */
-export const isNaN = define<number>(Number.isNaN);
+// WHY: Wrap the intrinsic in an arrow so `@__PURE__` can drop this binding when
+// unused. Passing `Number.isNaN` directly keeps a property-read side effect that
+// prevents removal in esbuild/Rolldown.
+export const isNaN = /* @__PURE__ */ define<number>((value) =>
+  Number.isNaN(value)
+);
 
 /**
  * Checks whether a value is an infinite number (±Infinity).
  *
  * @returns Predicate narrowing to `number` (Infinity or -Infinity).
  */
-export const isInfiniteNumber = and(
+// WHY: Nested `@__PURE__` on `predicateToRefine` is required so esbuild can
+// drop the outer `and(...)` when unused; an unmarked inner call is treated as
+// a possible argument side effect.
+export const isInfiniteNumber = /* @__PURE__ */ and(
   isNumberPrimitive,
-  predicateToRefine<number>((n) => n === Infinity || n === -Infinity)
+  /* @__PURE__ */ predicateToRefine<number>(
+    (n) => n === Infinity || n === -Infinity
+  )
 );
 /**
  * Checks whether a number is finite.
  * @returns Refinement that accepts only finite numbers.
  */
-export const isFiniteNumber = predicateToRefine<number>(Number.isFinite);
+// WHY: Same property-read tree-shaking constraint as `isNaN` / `isInteger`.
+export const isFiniteNumber = /* @__PURE__ */ predicateToRefine<number>((n) =>
+  Number.isFinite(n)
+);
 /**
  * Checks whether a value is a finite number.
  *
@@ -48,7 +63,7 @@ export const isFiniteNumber = predicateToRefine<number>(Number.isFinite);
  * `number` primitive domain.
  * @returns Predicate narrowing to finite `number`.
  */
-export const isNumber = and(isNumberPrimitive, isFiniteNumber);
+export const isNumber = /* @__PURE__ */ and(isNumberPrimitive, isFiniteNumber);
 
 /**
  * Checks whether a value is an integer number.
@@ -56,7 +71,9 @@ export const isNumber = and(isNumberPrimitive, isFiniteNumber);
  * Equivalent to `Number.isInteger(value)`.
  * @returns Predicate narrowing to integer `number`.
  */
-export const isInteger = define<number>(Number.isInteger);
+export const isInteger = /* @__PURE__ */ define<number>((value) =>
+  Number.isInteger(value)
+);
 
 /**
  * Checks whether a value is a safe integer.
@@ -64,7 +81,9 @@ export const isInteger = define<number>(Number.isInteger);
  * Equivalent to `Number.isSafeInteger(value)`.
  * @returns Predicate narrowing to safe-integer `number`.
  */
-export const isSafeInteger = define<number>(Number.isSafeInteger);
+export const isSafeInteger = /* @__PURE__ */ define<number>((value) =>
+  Number.isSafeInteger(value)
+);
 
 /**
  * Checks whether a value is a positive finite number (> 0).
@@ -72,9 +91,9 @@ export const isSafeInteger = define<number>(Number.isSafeInteger);
  * Uses `isNumber` internally to exclude NaN and ±Infinity.
  * @returns Predicate narrowing to positive `number`.
  */
-export const isPositive = and(
+export const isPositive = /* @__PURE__ */ and(
   isNumber,
-  predicateToRefine<number>((n) => n > 0)
+  /* @__PURE__ */ predicateToRefine<number>((n) => n > 0)
 );
 
 /**
@@ -84,9 +103,9 @@ export const isPositive = and(
  * Note: `-0` is not considered negative (consistent with `< 0`).
  * @returns Predicate narrowing to negative `number`.
  */
-export const isNegative = and(
+export const isNegative = /* @__PURE__ */ and(
   isNumber,
-  predicateToRefine<number>((n) => n < 0)
+  /* @__PURE__ */ predicateToRefine<number>((n) => n < 0)
 );
 
 /**
@@ -94,9 +113,9 @@ export const isNegative = and(
  *
  * @returns Predicate narrowing to zero `number`.
  */
-export const isZero = and(
+export const isZero = /* @__PURE__ */ and(
   isNumber,
-  predicateToRefine<number>((n) => n === 0)
+  /* @__PURE__ */ predicateToRefine<number>((n) => n === 0)
 );
 
 /**
@@ -104,21 +123,27 @@ export const isZero = and(
  *
  * @returns Predicate narrowing to `boolean`.
  */
-export const isBoolean = define<boolean>((value) => typeof value === 'boolean');
+export const isBoolean = /* @__PURE__ */ define<boolean>(
+  (value) => typeof value === 'boolean'
+);
 
 /**
  * Checks whether a value is a bigint.
  *
  * @returns Predicate narrowing to `bigint`.
  */
-export const isBigInt = define<bigint>((value) => typeof value === 'bigint');
+export const isBigInt = /* @__PURE__ */ define<bigint>(
+  (value) => typeof value === 'bigint'
+);
 
 /**
  * Checks whether a value is a symbol.
  *
  * @returns Predicate narrowing to `symbol`.
  */
-export const isSymbol = define<symbol>((value) => typeof value === 'symbol');
+export const isSymbol = /* @__PURE__ */ define<symbol>(
+  (value) => typeof value === 'symbol'
+);
 
 /**
  * Checks whether a value is exactly `undefined`.
@@ -129,7 +154,9 @@ export const isSymbol = define<symbol>((value) => typeof value === 'symbol');
  * @returns Predicate narrowing to `undefined`.
  * @see isNil
  */
-export const isUndefined = define<undefined>((value) => value === undefined);
+export const isUndefined = /* @__PURE__ */ define<undefined>(
+  (value) => value === undefined
+);
 
 /**
  * Checks whether a value is exactly `null`.
@@ -140,7 +167,7 @@ export const isUndefined = define<undefined>((value) => value === undefined);
  * @returns Predicate narrowing to `null`.
  * @see isNil
  */
-export const isNull = define<null>((value) => value === null);
+export const isNull = /* @__PURE__ */ define<null>((value) => value === null);
 
 /**
  * Checks whether a value is `null` or `undefined` (nullish).
@@ -185,7 +212,7 @@ export const isNotNil = <T>(value: T): value is NonNullable<T> =>
  *
  * @returns Predicate narrowing to `Primitive`.
  */
-export const isPrimitive = or(
+export const isPrimitive = /* @__PURE__ */ or(
   isString,
   isNumberPrimitive,
   isBoolean,

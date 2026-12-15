@@ -35,3 +35,7 @@ jobs:
         run: pnpm build
       - name: Test packed package consumer
         run: pnpm test:package
+      - name: Install tree-shaking tooling
+        run: pnpm --dir tests/tree-shaking install --ignore-workspace --frozen-lockfile
+      - name: Test packed package tree-shaking
+        run: pnpm test:treeshake

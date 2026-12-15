@@ -1,12 +1,18 @@
 import type { Primitive, Predicate } from '@/types';
 import { define } from '@/core/define';
-import { isZero } from '@/core/primitive';
 
 // WHY: For small literal sets, a linear scan with Object.is preserves
 // equality semantics (NaN, +0/-0) without Set overhead; use Set when larger.
 const ONE_OF_VALUES_LINEAR_SCAN_MAX = 8;
 
-const isSingleArrayArg = define<readonly [readonly Primitive[]]>(
+// WHY: Local zero check avoids importing `isZero`, which would retain the
+// numeric guard cluster in single-import consumer bundles. `value === 0`
+// matches both +0 and -0 for primitive literals.
+const isZeroLiteral = (value: unknown): boolean => value === 0;
+
+const isSingleArrayArg = /* @__PURE__ */ define<
+  readonly [readonly Primitive[]]
+>(
   (value): value is readonly [readonly Primitive[]] =>
     Array.isArray(value) && value.length === 1 && Array.isArray(value[0])
 );
@@ -33,7 +39,7 @@ const createSetPredicate = (
   let hasNegativeZero = false;
   const valueSet = new Set<unknown>();
   for (const literalValue of items) {
-    if (isZero(literalValue)) {
+    if (isZeroLiteral(literalValue)) {
       if (Object.is(literalValue, -0)) hasNegativeZero = true;
       else hasPositiveZero = true;
     } else {
@@ -42,7 +48,7 @@ const createSetPredicate = (
   }
 
   return define<Primitive>((input) => {
-    if (isZero(input)) {
+    if (isZeroLiteral(input)) {
       return Object.is(input, -0) ? hasNegativeZero : hasPositiveZero;
     }
     return valueSet.has(input);

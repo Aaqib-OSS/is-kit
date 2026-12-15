@@ -41,6 +41,10 @@ run = "pnpm test:typescript-compat"
 description = "Smoke-test the packed npm artifact"
 run = "pnpm test:package"
 
+[tasks.test-treeshake]
+description = "Tree-shaking regressions against the packed package"
+run = "pnpm test:treeshake"
+
 [tasks.test-package-vlt]
 description = "Smoke-test the packed npm artifact with vlt"
 run = "pnpm test:package:vlt"

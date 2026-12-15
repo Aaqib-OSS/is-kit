@@ -1,4 +1,7 @@
-const OBJECT_CONSTRUCTOR_SOURCE = Function.prototype.toString.call(Object);
+// WHY: Capturing the native Object source string is side-effect free on
+// standard built-ins; annotate so unused plain-object helpers can drop it.
+const OBJECT_CONSTRUCTOR_SOURCE =
+  /* @__PURE__ */ Function.prototype.toString.call(Object);
 
 /**
  * Checks whether an object is `Object.prototype` from any realm.

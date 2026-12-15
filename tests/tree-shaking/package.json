@@ -1,0 +1,14 @@
+{
+  "name": "is-kit-tree-shaking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pinned bundlers for is-kit tree-shaking regression checks",
+  "scripts": {
+    "test": "node ../tree-shaking.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "rolldown": "1.0.0-beta.27"
+  }
+}

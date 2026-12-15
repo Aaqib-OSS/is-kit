@@ -1,6 +1,8 @@
 // WHY: Centralizing internal object tag literals avoids repeating fragile
 // string constants and keeps cross-realm built-in checks consistent.
-const objectToString = Object.prototype.toString;
+// WHY: Pure IIFE preserves the captured toString intrinsic while allowing
+// unused tag helpers to drop this property read when tree-shaken.
+const objectToString = /* @__PURE__ */ (() => Object.prototype.toString)();
 
 export const OBJECT_TAG_DATE = '[object Date]';
 export const OBJECT_TAG_REGEXP = '[object RegExp]';

@@ -1,7 +1,9 @@
 type BooleanPredicate<T> = (value: T) => boolean;
 
-const mapEntries = Map.prototype.entries;
-const setValues = Set.prototype.values;
+// WHY: Pure IIFEs keep module-init intrinsic capture while letting unused
+// branded collection helpers drop these property reads when tree-shaken.
+const mapEntries = /* @__PURE__ */ (() => Map.prototype.entries)();
+const setValues = /* @__PURE__ */ (() => Set.prototype.values)();
 
 const everyIterableValue = <T>(
   values: Iterable<T>,
