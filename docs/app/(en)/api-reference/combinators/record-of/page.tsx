@@ -74,12 +74,11 @@ export default function RecordOfPage() {
         <Stack gap='xs'>
           <Heading variant='h2'>Which properties are validated</Heading>
           <Paragraph>
-            <code>recordOf</code> checks every own string-keyed property,
-            enumerable or not, so the narrowed type never lets you read a
-            property the guards did not check. Numeric property keys are passed
-            to the key guard as strings. Symbol-keyed properties are outside the
-            string-keyed record contract and are not validated, so they never
-            cause a rejection.
+            <code>recordOf</code> validates every own string-keyed property,
+            including non-enumerable properties. Numeric property keys are
+            passed to the key guard as strings. Symbol-keyed properties are
+            outside the string-keyed record contract and are not validated, so
+            they never cause a rejection.
           </Paragraph>
           <Paragraph>
             Validation is a snapshot of the object at the time of the call. It

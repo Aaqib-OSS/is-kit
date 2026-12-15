@@ -13,9 +13,8 @@ type RecordOfResult<K extends string, V> = string extends K
  * The key guard restricts which string keys may be present; it does not require
  * every key represented by the guarded key type.
  *
- * Every own string-keyed property is validated, whether it is enumerable or
- * not, so the narrowed record type never permits reading a property the guards
- * did not check. Symbol-keyed properties are not validated; they sit outside
+ * Every own string-keyed property is validated, including non-enumerable
+ * properties. Symbol-keyed properties are not validated; they sit outside
  * the string-keyed record type this predicate narrows to.
  *
  * Compatibility note: non-enumerable string-keyed properties used to be
