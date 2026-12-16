@@ -71,10 +71,13 @@ tupleOf()([1]); // false`}
           requires an own element.
         </Paragraph>
         <Paragraph>
-          Like <code>arrayOf</code>, validation is a per-call snapshot: each
-          index is read once and the input identity is preserved. Unstable index
-          getters and mid-pass mutation of earlier indexes are not rechecked,
-          and later assignments remain ordinary JavaScript mutability.
+          Like <code>arrayOf</code>, validation preserves input identity and
+          reads each visited index once. Length is checked once up front; unlike{' '}
+          <code>arrayOf</code>, later length changes do not add or remove
+          iteration steps, though shrinking can make later index reads see{' '}
+          <code>undefined</code>. Unstable index getters and mid-pass mutation
+          of earlier indexes are not rechecked, and later assignments remain
+          ordinary JavaScript mutability.
         </Paragraph>
       </Stack>
     </ApiReferenceLayout>
