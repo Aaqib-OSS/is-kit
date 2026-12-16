@@ -210,6 +210,11 @@ if (result.valid) {
 }
 ```
 
+`nickname: optionalKey(isString)` accepts a missing `nickname` key, but rejects
+an explicit `nickname: undefined`. Use `optionalKey(optional(isString))` when
+both a missing key and `undefined` should be accepted. See
+[Validate object shapes](#4-validate-object-shapes) for details.
+
 This is the core idea of `is-kit`:
 
 1. Build small guards.
