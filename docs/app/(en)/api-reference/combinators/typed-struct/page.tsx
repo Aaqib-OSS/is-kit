@@ -98,12 +98,6 @@ export default function TypedStructPage() {
             shape builder to reject any extra own enumerable string-keyed
             properties not declared in the shape.
           </Paragraph>
-          <Paragraph>
-            Runtime validation matches <code>struct</code>: a boolean
-            single-pass observation over plain data, with no cloning or
-            freezing. Effectful accessors are outside the ordinary-data
-            contract.
-          </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
       </Stack>

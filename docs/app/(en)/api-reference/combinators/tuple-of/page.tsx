@@ -64,17 +64,11 @@ tupleOf()([1]); // false`}
           execute in index order and short-circuit at the first failure.
         </Paragraph>
         <Paragraph>
-          A hole with no inherited value reads as <code>undefined</code>. If the
-          prototype chain provides a value at that index, indexed access returns
-          and validates that inherited value; collection guards do not require
-          own elements. This differs from <code>refineIndex</code>, which
-          requires an own element.
-        </Paragraph>
-        <Paragraph>
-          Like <code>arrayOf</code>, <code>tupleOf</code> returns a boolean and
-          does not clone or freeze the input. Length is checked once before
-          element reads. Prefer plain tuples; effectful index accessors are
-          outside the ordinary-data contract.
+          A hole with no inherited value reads as <code>undefined</code>. If
+          the prototype chain provides a value at that index, indexed access
+          returns and validates that inherited value; collection guards do not
+          require own elements. This differs from <code>refineIndex</code>,
+          which requires an own element.
         </Paragraph>
       </Stack>
     </ApiReferenceLayout>

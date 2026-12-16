@@ -65,15 +65,9 @@ export default function ArrayOfPage() {
             that index, that inherited value is validated instead; collection
             guards do not require own elements. This differs from{' '}
             <code>refineIndex</code>, which requires an own element. An empty
-            array passes <code>arrayOf</code> because there is nothing to check;
-            use <code>nonEmptyArrayOf</code> when an empty array should fail.
-          </Paragraph>
-          <Paragraph>
-            <code>arrayOf</code> returns a boolean after reading visited indexes
-            during the call. It does not clone or freeze the array. Prefer plain
-            arrays: effectful index accessors or Proxies that keep expanding{' '}
-            <code>length</code> are outside the ordinary-data contract.{' '}
-            <code>tupleOf</code> checks length once before reading elements.
+            array passes <code>arrayOf</code> because there is nothing to
+            check; use <code>nonEmptyArrayOf</code> when an empty array should
+            fail.
           </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />

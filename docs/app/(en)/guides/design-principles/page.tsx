@@ -235,7 +235,9 @@ export default function DesignPrinciplesGuidePage() {
           values during a single pass and do not clone or freeze the input. A{' '}
           <code>true</code> result is not an atomic multi-field snapshot and
           does not stop later mutation. Prefer plain data at trust boundaries;
-          document that limit instead of adding hidden defensive copies.
+          effectful getters and hostile Proxies are outside that ordinary-data
+          contract. Document the limit instead of adding hidden defensive
+          copies.
         </Paragraph>
       </GuideSection>
 

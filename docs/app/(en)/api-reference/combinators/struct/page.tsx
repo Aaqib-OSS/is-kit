@@ -188,13 +188,11 @@ export default function StructPage() {
         <Stack gap='xs'>
           <Heading variant='h2'>Single-pass observation</Heading>
           <Paragraph>
-            <code>struct</code> returns a boolean. It reads declared fields
-            during the call and does not clone, freeze, or rewrite the input. A{' '}
+            <code>struct</code> returns a boolean after reading declared fields
+            during the call. It does not clone, freeze, or rewrite the input. A{' '}
             <code>true</code> result means those observed reads passed — not
             that every field was simultaneously valid, or that later reads will
-            agree. Prefer plain data at trust boundaries; effectful getters and
-            hostile Proxies are outside the ordinary-data contract.{' '}
-            <code>typedStruct</code> shares this runtime.
+            agree. <code>typedStruct</code> shares this runtime.
           </Paragraph>
         </Stack>
       </Stack>

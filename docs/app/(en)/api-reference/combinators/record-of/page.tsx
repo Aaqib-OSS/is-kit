@@ -81,12 +81,10 @@ export default function RecordOfPage() {
             they never cause a rejection.
           </Paragraph>
           <Paragraph>
-            Validation is a boolean single-pass observation: own string keys are
-            read during the call, and the input is not cloned or frozen. A{' '}
-            <code>true</code> result does not mean every property was
-            simultaneously valid or that later reads will agree. Prefer plain
-            data; effectful getters and hostile Proxies are outside the
-            ordinary-data contract.
+            Validation is a single-pass observation during the call, not an
+            atomic snapshot. The guard returns a boolean and does not clone or
+            freeze the record, so later mutations or getter changes are not
+            prevented.
           </Paragraph>
           <Paragraph>
             Compatibility note: since v1.17.1, non-enumerable string-keyed
