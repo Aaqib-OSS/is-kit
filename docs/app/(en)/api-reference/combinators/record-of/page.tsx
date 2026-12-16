@@ -81,8 +81,10 @@ export default function RecordOfPage() {
             they never cause a rejection.
           </Paragraph>
           <Paragraph>
-            Validation is a snapshot of the object at the time of the call. It
-            does not prevent later mutations or getter changes.
+            Validation is a single-pass observation during the call, not an
+            atomic snapshot. The guard returns a boolean and does not clone or
+            freeze the record, so later mutations or getter changes are not
+            prevented.
           </Paragraph>
           <Paragraph>
             Compatibility note: since v1.17.1, non-enumerable string-keyed

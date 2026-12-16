@@ -184,6 +184,18 @@ export default function StructPage() {
         </Stack>
         <CodeBlock code={payloadSample} language='ts' />
       </Stack>
+      <Stack variant='section' gap='sm'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Single-pass observation</Heading>
+          <Paragraph>
+            <code>struct</code> returns a boolean after reading declared fields
+            during the call. It does not clone, freeze, or rewrite the input. A{' '}
+            <code>true</code> result means those observed reads passed — not
+            that every field was simultaneously valid, or that later reads will
+            agree. <code>typedStruct</code> shares this runtime.
+          </Paragraph>
+        </Stack>
+      </Stack>
     </ApiReferenceLayout>
   );
 }

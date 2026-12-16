@@ -230,6 +230,15 @@ export default function DesignPrinciplesGuidePage() {
           performs a separate operation, such as decoding JSON before checking
           it, make that behavior explicit in its contract.
         </Paragraph>
+        <Paragraph>
+          Object and collection guards are boolean predicates. They observe
+          values during a single pass and do not clone or freeze the input. A{' '}
+          <code>true</code> result is not an atomic multi-field snapshot and
+          does not stop later mutation. Prefer plain data at trust boundaries;
+          effectful getters and hostile Proxies are outside that ordinary-data
+          contract. Document the limit instead of adding hidden defensive
+          copies.
+        </Paragraph>
       </GuideSection>
 
       <GuideSection title='Where is-kit draws the line'>
