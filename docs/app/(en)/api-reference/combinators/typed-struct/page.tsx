@@ -98,6 +98,11 @@ export default function TypedStructPage() {
             shape builder to reject any extra own enumerable string-keyed
             properties not declared in the shape.
           </Paragraph>
+          <Paragraph>
+            Runtime validation is the same snapshot model as <code>struct</code>
+            : each field is read once, the input identity is preserved, and
+            later getter changes or mutations are not prevented.
+          </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
       </Stack>

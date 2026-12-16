@@ -64,11 +64,17 @@ tupleOf()([1]); // false`}
           execute in index order and short-circuit at the first failure.
         </Paragraph>
         <Paragraph>
-          A hole with no inherited value reads as <code>undefined</code>. If
-          the prototype chain provides a value at that index, indexed access
-          returns and validates that inherited value; collection guards do not
-          require own elements. This differs from <code>refineIndex</code>,
-          which requires an own element.
+          A hole with no inherited value reads as <code>undefined</code>. If the
+          prototype chain provides a value at that index, indexed access returns
+          and validates that inherited value; collection guards do not require
+          own elements. This differs from <code>refineIndex</code>, which
+          requires an own element.
+        </Paragraph>
+        <Paragraph>
+          Like <code>arrayOf</code>, validation is a per-call snapshot: each
+          index is read once and the input identity is preserved. Unstable index
+          getters and mid-pass mutation of earlier indexes are not rechecked,
+          and later assignments remain ordinary JavaScript mutability.
         </Paragraph>
       </Stack>
     </ApiReferenceLayout>

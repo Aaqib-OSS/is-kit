@@ -230,6 +230,14 @@ export default function DesignPrinciplesGuidePage() {
           performs a separate operation, such as decoding JSON before checking
           it, make that behavior explicit in its contract.
         </Paragraph>
+        <Paragraph>
+          Object and collection guards preserve input identity: they read the
+          values presented during the call and do not clone or freeze the input.
+          That keeps predicates cheap and predictable for ordinary data, and it
+          also means unstable getters or mutations during or after validation
+          can diverge from the narrowed type. Document that snapshot limit
+          instead of adding hidden defensive copies.
+        </Paragraph>
       </GuideSection>
 
       <GuideSection title='Where is-kit draws the line'>

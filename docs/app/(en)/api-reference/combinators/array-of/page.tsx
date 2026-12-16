@@ -65,9 +65,15 @@ export default function ArrayOfPage() {
             that index, that inherited value is validated instead; collection
             guards do not require own elements. This differs from{' '}
             <code>refineIndex</code>, which requires an own element. An empty
-            array passes <code>arrayOf</code> because there is nothing to
-            check; use <code>nonEmptyArrayOf</code> when an empty array should
-            fail.
+            array passes <code>arrayOf</code> because there is nothing to check;
+            use <code>nonEmptyArrayOf</code> when an empty array should fail.
+          </Paragraph>
+          <Paragraph>
+            Validation is a snapshot of the array during the call. Each index is
+            read once, and the same array reference is returned. Index accessors
+            that change on a later read, or that mutate earlier indexes while
+            validation is still running, are outside the durable shape
+            guarantee. Post-check assignments are ordinary mutability.
           </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />

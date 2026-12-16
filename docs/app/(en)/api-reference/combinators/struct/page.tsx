@@ -184,6 +184,22 @@ export default function StructPage() {
         </Stack>
         <CodeBlock code={payloadSample} language='ts' />
       </Stack>
+      <Stack variant='section' gap='sm'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Validation snapshot</Heading>
+          <Paragraph>
+            <code>struct</code> reads each declared field once during the call
+            and returns the same object reference. It does not clone, copy field
+            values, or freeze the input. A getter that changes on a later read,
+            or a getter that mutates another field while validation is still
+            running, can leave an object that no longer matches the narrowed
+            type after the guard returns. Plain assignments after a successful
+            check are ordinary JavaScript mutability and are also outside the
+            guard contract. The same snapshot model applies to{' '}
+            <code>typedStruct</code>, which shares this runtime.
+          </Paragraph>
+        </Stack>
+      </Stack>
     </ApiReferenceLayout>
   );
 }
