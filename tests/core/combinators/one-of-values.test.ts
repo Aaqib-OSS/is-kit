@@ -9,6 +9,68 @@ describe('oneOfValues', () => {
     expect(isAB('c' as unknown)).toBe(false);
   });
 
+  it('agrees with Object.is for a small mixed list', () => {
+    const token = Symbol('token');
+    const values = [token, NaN, 0, -0, 1, '1', null, undefined] as const;
+    const guard = oneOfValues(values);
+
+    for (const input of [
+      token,
+      Symbol('token'),
+      1,
+      '1',
+      2,
+      '0',
+      false,
+      true,
+      null,
+      undefined,
+      NaN,
+      0,
+      -0
+    ]) {
+      expect(guard(input)).toBe(
+        values.some((value) => Object.is(value, input))
+      );
+    }
+  });
+
+  it('agrees with Object.is for a large mixed list', () => {
+    const token = Symbol('token');
+    const values = [token, NaN, 0, -0, 1, '1', null, undefined, true] as const;
+    const guard = oneOfValues(values);
+
+    for (const input of [
+      token,
+      Symbol('token'),
+      1,
+      '1',
+      2,
+      '0',
+      false,
+      true,
+      null,
+      undefined,
+      NaN,
+      0,
+      -0
+    ]) {
+      expect(guard(input)).toBe(
+        values.some((value) => Object.is(value, input))
+      );
+    }
+  });
+
+  it('rejects all inputs when no values are provided', () => {
+    const withoutArguments = oneOfValues();
+    const withEmptyArray = oneOfValues([]);
+
+    for (const input of [0, 'a', NaN, null, undefined]) {
+      expect(withoutArguments(input)).toBe(false);
+      expect(withEmptyArray(input)).toBe(false);
+    }
+  });
+
   it('treats NaN as equal to NaN', () => {
     const isNaNOnly = oneOfValues(NaN);
 
