@@ -231,12 +231,11 @@ export default function DesignPrinciplesGuidePage() {
           it, make that behavior explicit in its contract.
         </Paragraph>
         <Paragraph>
-          Object and collection guards preserve input identity: they read the
-          values presented during the call and do not clone or freeze the input.
-          That keeps predicates cheap and predictable for ordinary data, and it
-          also means unstable getters or mutations during or after validation
-          can diverge from the narrowed type. Document that snapshot limit
-          instead of adding hidden defensive copies.
+          Object and collection guards are boolean predicates. They observe
+          values during a single pass and do not clone or freeze the input. A{' '}
+          <code>true</code> result is not an atomic multi-field snapshot and
+          does not stop later mutation. Prefer plain data at trust boundaries;
+          document that limit instead of adding hidden defensive copies.
         </Paragraph>
       </GuideSection>
 

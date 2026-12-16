@@ -99,9 +99,10 @@ export default function TypedStructPage() {
             properties not declared in the shape.
           </Paragraph>
           <Paragraph>
-            Runtime validation is the same snapshot model as <code>struct</code>
-            : each field is read once, the input identity is preserved, and
-            later getter changes or mutations are not prevented.
+            Runtime validation matches <code>struct</code>: a boolean
+            single-pass observation over plain data, with no cloning or
+            freezing. Effectful accessors are outside the ordinary-data
+            contract.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />

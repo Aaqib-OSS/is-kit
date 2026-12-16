@@ -69,16 +69,11 @@ export default function ArrayOfPage() {
             use <code>nonEmptyArrayOf</code> when an empty array should fail.
           </Paragraph>
           <Paragraph>
-            Validation observes the array during the call and returns the same
-            array reference. Each visited index is read once through ordinary
-            indexed access. The loop re-reads <code>length</code> on every
-            iteration, so shrinking length can skip later indexes, while growing
-            length can cause newly appended indexes to be validated. Index
-            accessors that change on a later read, or that mutate earlier
-            indexes while validation is still running, are outside the durable
-            shape guarantee. Post-check assignments are ordinary mutability.{' '}
-            <code>tupleOf</code> differs by checking length once before reading
-            elements.
+            <code>arrayOf</code> returns a boolean after reading visited indexes
+            during the call. It does not clone or freeze the array. Prefer plain
+            arrays: effectful index accessors or Proxies that keep expanding{' '}
+            <code>length</code> are outside the ordinary-data contract.{' '}
+            <code>tupleOf</code> checks length once before reading elements.
           </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />

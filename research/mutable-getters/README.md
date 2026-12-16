@@ -1,8 +1,9 @@
 # Mutable getters and validation-time mutation
 
 Research evidence for [is-kit #535](https://github.com/necoz-oss/is-kit/issues/535).
-Investigation only: records current behavior and proposes a validation contract.
-It is not a nightly suite and does not change production runtime.
+Investigation only: characterizes current single-pass observation behavior and
+proposes a public contract for ordinary data. It does not change production
+runtime.
 
 The conclusions live in [report.md](./report.md).
 
@@ -15,6 +16,5 @@ mise exec -- pnpm build
 mise exec -- node research/mutable-getters/run.mjs
 ```
 
-The runner imports the local `dist/` build and prints an API scenario matrix:
-issue reproductions, length mutation, nested mutation, throwing getters, Proxy
-traps, and post-validation mutation.
+The runner imports the local `dist/` build. Hostile `arrayOf` length traps are
+exercised only through a bounded loop mirror so the process cannot hang.

@@ -5,56 +5,85 @@ Investigation for [is-kit #535](https://github.com/necoz-oss/is-kit/issues/535).
 
 ## Verdict
 
-**Adopt an explicit per-call snapshot / identity contract. Do not change core
-combinator runtime behavior.**
+**Document a single-pass observation contract for ordinary data. Do not change
+core combinator runtime behavior.**
 
-Guards observe the values presented during a single call and return the same
-input reference. They do not clone, freeze, or rewrite the value. Effectful
-accessors, Proxies, and mid-pass mutation can leave a post-call object that no
-longer matches the narrowed type. That limit is fundamental for
-identity-preserving predicates. Repeated validation also cannot guarantee
-stability for unstable getters.
+Guards are boolean predicates over the values they read during one call. They
+do not clone, freeze, or rewrite the input. Successful validation means those
+observed reads passed their nested predicates. It does **not** mean the object
+was an atomic snapshot, that every property was simultaneously valid, or that
+later reads will agree. Effectful accessors, Proxies, and mid-pass mutation sit
+outside the ordinary-data trust model.
 
 Pinned against `origin/main` at `d6555136eaf7520269c97ea4199b8d98806b9395`
 (Node 22.23.4). Runnable matrix: `research/mutable-getters/run.mjs` after
 `pnpm build`.
 
-## Proposed validation contract
+## Relation to #527 and #531
 
-### Guarantees
+| Issue                                                  | Topic                                                           | Overlap with #535                                                                   | Not in scope here                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [#527](https://github.com/necoz-oss/is-kit/issues/527) | Unsound false-branch narrowing for numeric guards / refinements | Shared principle: TypeScript narrowing must not over-claim what runtime established | Predicate/Check soundness redesign                  |
+| [#531](https://github.com/necoz-oss/is-kit/issues/531) | `recordOf` narrowing vs inherited property access               | Shared principle: documented runtime reads must match the narrowed claim            | Property-access / inheritance typing for records    |
+| **#535**                                               | Mutable getters and validation-time mutation                    | Ordinary-data observation limits for identity-preserving guards                     | No type-system fix; no runtime hardening in this PR |
 
-1. **Identity.** Success returns the same reference that was passed in.
-2. **Per-call observation.** Each validated slot is checked against the value
-   obtained by ordinary property or index access during that call.
-3. **Documented evaluation order.** Object fields follow schema insertion order.
-   Arrays and tuples walk indexes ascending. Failure short-circuits; later slots
-   are not read.
-4. **Exception propagation.** A throwing getter, Proxy trap, or nested guard
-   exception propagates to the caller. The call does not return `false` for that
-   throw.
+Shared design principle: a successful narrow is only as strong as the runtime
+observation that justified it. #535 is about effectful storage during and after
+those observations. It does not resolve #527 or #531.
+
+## Proposed public contract
+
+### Terminology
+
+Prefer **single-pass observation** over “snapshot.” A snapshot suggests an
+atomic, simultaneously consistent view of all properties. is-kit does not
+provide that. It reads slots as it goes and may never re-read earlier slots.
+
+### Guarantees (contractual)
+
+1. **Boolean predicates.** `Guard` / `Predicate` APIs return `boolean`. They do
+   not return the input value. Input identity is preserved only in the sense
+   that the library does not clone or transform the argument while deciding
+   that boolean.
+2. **No hidden transform.** Combinators do not copy property values into a new
+   object, freeze the input, or rewrite descriptors as part of validation.
+3. **Observation, not durability.** A `true` result means the reads performed
+   during that call passed. It does not guarantee later reads, simultaneous
+   validity of all fields, or immunity to post-call mutation.
+4. **Throwing accessors.** Exceptions from getters, Proxy traps, or nested
+   predicates propagate to the caller rather than being coerced to `false`.
 5. **Presence helpers differ.** `hasKey` / `hasKeys` test ownership without
-   reading values, so own accessors are present without invoking getters.
+   reading values, so own accessors can count as present without invoking
+   getters.
 
-### Non-guarantees
+### Non-guarantees (contractual)
 
-1. **Validation-time mutation.** Getters, Proxy traps, or user nested guards may
-   mutate the input while validation is still running.
-2. **Dynamic / unstable access.** A later read of the same slot may return a
-   different value than the validation read.
-3. **Post-call mutation.** Assignments, deletions, and accessor changes after
-   success are ordinary JavaScript mutability.
-4. **Cross-slot consistency after side effects.** Earlier slots are not
-   automatically re-read.
-5. **Durable invariants.** A successful type predicate does not freeze shape or
-   values over time.
+1. Atomic or simultaneous validity of all properties at a single instant.
+2. Stability of accessor / Proxy results across reads.
+3. Rejection of every input that becomes invalid because of mid-pass mutation.
+4. Termination when `length` or element access keeps expanding the collection
+   under the current `arrayOf` loop shape (see characterization).
+5. Any specific public field-visit order for effectful objects.
 
-### Timing distinctions
+### Distinguish parsers and Standard Schema
 
-| Class                      | Example                                       | Stance                                                   |
-| -------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| Mutation during validation | Getter deletes a previously validated key     | Observable under the current single-pass model; retained |
-| Mutation after validation  | Caller assigns `input.id = 42`                | Out of scope for identity-preserving guards              |
-| Dynamic property access    | Getter / Proxy returns a new value every read | Outside ordinary data-guard durability                   |
+| API                                 | Success result                     | Input handling                                        |
+| ----------------------------------- | ---------------------------------- | ----------------------------------------------------- |
+| `struct` / `arrayOf` / … predicates | `boolean`                          | No clone/transform of the argument                    |
+| `safeParse` / `safeParseWith`       | `{ valid: true, value }` / failure | `value` is the original argument reference when valid |
+| `toStandardSchema`                  | Standard Schema result             | Documented to return the original value on success    |
+
+Do not describe predicates as “returning the same reference.” That wording
+belongs to result-carrying adapters, not to boolean guards.
+
+### Consumer guidance
+
+| Input kind                                                      | Guidance                                                                                                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ordinary JSON-like data (plain objects/arrays, data properties) | Use combinators as usual. Treat success as confidence in the observed shape for that call.                                                                                           |
+| Mutable plain data after success                                | Re-validate at the next trust boundary if the value can change. Types do not freeze values.                                                                                          |
+| Known getters that are stable/pure                              | Acceptable when you trust the accessor; still not an atomic multi-field snapshot.                                                                                                    |
+| Effectful getters, self-mutating objects, hostile Proxies       | Outside the ordinary-data contract. Prefer normalizing to plain data first, or validate in a trusted layer that owns the value. Do not rely on mid-pass acceptance/rejection quirks. |
 
 ## Issue reproductions
 
@@ -71,7 +100,8 @@ struct({ id: isString })(input); // true
 input.id; // 42
 ```
 
-Confirmed for `struct`, `typedStruct`, `recordOf`, `arrayOf`, and `tupleOf`.
+The validation read saw a string; a later read did not. Confirmed for
+`struct`, `typedStruct`, `recordOf`, `arrayOf`, and `tupleOf`.
 
 ### #535-2 Mutation during validation
 
@@ -83,128 +113,122 @@ const payload = {
     return 'Alice';
   }
 };
-struct({ id: isString, name: isString })(payload); // true
+struct({ id: isString, name: isString })(payload); // true today
 Object.hasOwn(payload, 'id'); // false
 ```
 
-When the schema lists `name` before `id`, the same payload fails. Success
-depends on evaluation order as well as the final shape.
+This is **current behavior**, not a promise that such inputs must keep
+succeeding. See characterization below.
 
-## Additional scenarios
+## Characterization of current implementation
 
-| Scenario                                                   | Observed behavior                                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `arrayOf`: mutate earlier index during later read          | Accepts; earlier index left non-string                                 |
-| `arrayOf`: shrink `length` during first read               | Accepts; later indexes skipped because the loop re-reads live `length` |
-| `arrayOf`: grow `length` during first read                 | Accepts; newly appended indexes are also validated                     |
-| `arrayOf`: delete a later element during first read        | Rejects when the hole reads as `undefined` and fails the element guard |
-| `tupleOf`: shrink `length` after the length check          | Rejects when a later index reads as `undefined`                        |
-| Nested child getter mutates already-validated parent field | Accepts; parent field changed afterward                                |
-| Nested child getter deletes an upcoming parent field       | Rejects when the parent field is missing at its turn                   |
-| Throwing getter / index getter                             | Throws; does not coerce to `false`                                     |
-| Proxy `get` trap unstable value                            | Same as unstable getter                                                |
-| Proxy `get` deletes earlier key                            | Same as mutating getter                                                |
-| `recordOf` getter deletes earlier key mid-pass             | Accepts; earlier key gone afterward                                    |
-| `struct({ exact: true })` getter replaces keys             | Rejects during exact key enumeration after field checks                |
-| Post-validation assignment on objects/arrays               | Prior success unchanged; later value diverges                          |
+These findings explain today’s code. They are **not** public API guarantees and
+must not be treated as SemVer promises that mutation-induced invalid states
+remain accepted.
 
-## API-by-API behavior matrix
+### Read models (today)
 
-| API           | Read model                                                   | Unstable accessor          | Mid-pass mutation                                      | Throw      | Notes                                                        |
-| ------------- | ------------------------------------------------------------ | -------------------------- | ------------------------------------------------------ | ---------- | ------------------------------------------------------------ |
-| `struct`      | Own key presence, then `obj[key]`; schema order              | Accepts on first good read | Can accept then diverge; order-dependent               | Propagates | Exact mode enumerates after field checks                     |
-| `typedStruct` | Same runtime as `struct`                                     | Same                       | Same                                                   | Same       | Type-level wrapper only                                      |
-| `recordOf`    | Snapshot of `Object.getOwnPropertyNames`, then `values[key]` | Accepts on first good read | Can delete earlier keys after they were checked        | Propagates | Name list is fixed up front; values are live reads           |
-| `arrayOf`     | Indexed reads; **live `length` each iteration**              | Accepts on first good read | Shrink can skip indexes; grow can validate new indexes | Propagates | Live length is a deliberate loop form, not a frozen snapshot |
-| `tupleOf`     | Length equals arity once, then indexed reads                 | Accepts on first good read | Shrink after the length check can fail later indexes   | Propagates | Length is checked before element guards                      |
+| API                      | Current read model                                                                                                                            | Notes                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `struct` / `typedStruct` | Build required/optional entry lists from the schema, then check required entries, then optional entries; exact mode enumerates keys afterward | `typedStruct` shares `createStruct`        |
+| `recordOf`               | `Object.getOwnPropertyNames` once, then `values[key]` per name                                                                                | Name list is fixed; value reads are live   |
+| `arrayOf`                | `for (i = 0; i < values.length; i++)` with **live** `length`                                                                                  | See termination note                       |
+| `tupleOf`                | Compare `length` to arity once, then index reads `0..n-1`                                                                                     | Later length changes do not add loop steps |
 
-Shared helpers: `hasRequiredKeys` / `hasValidOptionalKeys` in
-`src/core/combinators/struct.ts`; `hasOwnEntries` /
-`everyBrandedArrayValue` / `hasTupleValues` in
-`src/utils/guard-collections.ts`.
+### Evaluation order (verified, not contractual)
 
-## Existing getter-related regressions
+Implementation check against `createStruct` and object enumeration:
 
-Already present before this investigation:
+1. Schema keys are collected with own-key iteration over the schema object.
+   Integer-like keys follow ordinary JavaScript enumeration order (ascending
+   integer indexes before other string keys), not source textual order alone.
+2. At validation time, **all required fields are checked before optional
+   fields**, even if an `optionalKey` appears earlier in the schema object
+   literal.
+3. Therefore public docs should not promise “schema insertion order” for mixed
+   required/optional shapes or for integer-like keys.
 
-- Exact `struct`: getter changes keys after required fields pass.
-- Exact `struct`: user nested guard deletes an earlier field and still succeeds.
-- Exact / optional `struct`: ownership checks after earlier mutation.
-- Exact `struct`: Proxy short-circuiting skips later getters and `ownKeys` on
-  failure; enumeration exceptions propagate.
-- Optional `struct`: Proxy `has` traps for inherited-vs-own optional checks.
-- Key helpers: presence without invoking getters; inherited accessors rejected
-  without reading.
-- `oneOfValues`: construction snapshots the allowed literal set.
-- `discriminatedUnion`: fallback payloads reject accessor fields.
+`arrayOf` / `tupleOf` walk indexes ascending. `recordOf` follows
+`Object.getOwnPropertyNames` order for the name list taken at the start of the
+call.
 
-Added by this investigation branch:
+### Mutation / accessor matrix (current observations)
 
-- Runnable matrix in `research/mutable-getters/run.mjs`.
-- Jest coverage in `tests/core/combinators/validation-snapshot.test.ts`.
-- API-reference and design-principles wording for the snapshot contract.
+| Scenario                                                           | Current observation                                    |
+| ------------------------------------------------------------------ | ------------------------------------------------------ |
+| Unstable getter / Proxy `get`                                      | May return `true` on the validation read, then diverge |
+| Getter deletes an earlier field after it was checked               | May still return `true`                                |
+| Getter deletes a field before that field is checked                | May return `false`                                     |
+| Nested child getter mutates parent                                 | Same order-dependent pattern                           |
+| Throwing getter                                                    | Exception propagates                                   |
+| `arrayOf` shrinks `length` during iteration                        | Later indexes may be skipped                           |
+| `arrayOf` grows `length` during iteration                          | New indexes may be visited                             |
+| `arrayOf` / Proxy keeps expanding on each element or `length` read | **May fail to terminate** unless growth is bounded     |
+| Post-call assignment                                               | Prior `true` does not constrain later values           |
+
+### `arrayOf` live `length` and termination
+
+`everyBrandedArrayValue` re-reads `values.length` each iteration. That is useful
+for ordinary arrays and holes, but a Proxy or getter that appends on every
+element read or every `length` read can prevent the loop from finishing.
+
+Bounded probes in `run.mjs` / Jest:
+
+- Element-get append capped at N: real `arrayOf` finishes; without the cap the
+  same loop shape would not.
+- Unbounded `length` trap: a harness that mirrors the loop aborts after a read
+  budget; this demonstrates the availability risk without hanging CI.
+
+**Contract implication:** ordinary finite arrays are fine. Continuously
+expanding collections are hostile/effectful inputs, not something the public
+contract promises to reject or to accept.
+
+### Existing related regressions
+
+Already in tree before this investigation: exact `struct` getter key changes;
+side-effecting nested guards; Proxy short-circuiting; `hasKey` non-reading
+presence; `discriminatedUnion` rejecting accessor fallbacks; `oneOfValues`
+construction-time literal capture (unrelated “snapshot” wording).
 
 ## Mitigation evaluation
 
-| Strategy                                                  | What it catches               | Misses                                                                     | Compatibility                                               | Performance                    | Fit                                      |
-| --------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------ | ---------------------------------------- |
-| Document snapshot contract                                | Clarifies trust boundary      | Does not harden hostile inputs                                             | None                                                        | None                           | **Recommended now**                      |
-| Property descriptor inspection                            | Detects accessors before read | Stable computed getters; Proxies can lie; data properties can still mutate | Likely break for legitimate accessors                       | Extra descriptor work per slot | Reject for default core                  |
-| Unconditional accessor rejection                          | Many getter cases             | Proxies; mid-pass data mutation; conflicts with #535 non-goal              | Breaking for valid accessors                                | Descriptor cost                | Reject for default core                  |
-| Full revalidation pass                                    | Some mid-pass mutations       | Unstable getters; post-call mutation; changes side-effect timing           | Behavior break for intentional side-effecting nested guards | Roughly 2× reads on success    | Reject for default core                  |
-| Optional strict policy (`rejectAccessors` / `revalidate`) | Opt-in hardening              | Still cannot freeze unstable getters without transform                     | Additive if optional and off by default                     | Paid only when enabled         | **Deferred**; not justified for core yet |
-| Clone / freeze on success                                 | Durable post-call shape       | Deep-clone questions; violates identity non-goals                          | Breaking identity semantics                                 | Allocation cost                | Reject                                   |
+| Strategy                            | Pros                                    | Cons                                                                    | Fit                    |
+| ----------------------------------- | --------------------------------------- | ----------------------------------------------------------------------- | ---------------------- |
+| Document single-pass observation    | Clears trust boundary                   | No hostile-input hardening                                              | **Do now**             |
+| Descriptor-based accessor rejection | Catches many getters                    | Breaks stable computed fields; Proxies can lie; #535 non-goal           | Reject as default      |
+| Mandatory revalidation pass         | Catches some mid-pass edits             | Still loses to unstable getters; changes side-effect timing; not atomic | Reject as default      |
+| Optional strict policy              | Additive escape hatch                   | New surface; incomplete vs Proxies; needs real demand                   | Deferred               |
+| Clone / freeze on success           | Durable post-call shape                 | Transforms input; forbidden by constraints                              | Reject                 |
+| Bound `arrayOf` iterations          | Availability under hostile length traps | Behavior/policy change; not requested now                               | Deferred research only |
 
-### Fundamental limits
-
-- Any identity-preserving predicate can only speak about values observed during
-  the call.
-- An unstable getter can pass every finite revalidation schedule and still fail
-  on the caller's next read.
-- Post-call mutation is outside type-predicate libraries unless they transform
-  the value.
-- Proxy traps can emulate accessors and mutate targets; descriptor policies are
-  incomplete against Proxies.
+Fundamental limit: without transforming the value, no finite schedule of reads
+can make an unstable getter safe for the caller’s next access.
 
 ## Recommendations
 
-1. Treat the proposed contract above as the supported behavior for the audited
-   APIs and their nested compositions.
+1. Publish the **single-pass observation** contract above for ordinary data.
 2. Keep production runtime unchanged.
-3. Keep the research matrix and Jest regressions so the limitation stays
-   explicit.
-4. Keep API-reference / design-principles documentation aligned with the
-   contract.
-5. Do not open a core runtime fix for #535. Optional strict policies remain a
-   possible future additive experiment, not a current requirement.
+3. Keep research/Jest cases as **characterization**, clearly labeled.
+4. Avoid committing required/optional split or integer-key enumeration detail to
+   the public contract.
+5. Do not open a core runtime fix from #535. Optional strict / iteration-budget
+   ideas stay deferred.
+6. Leave #527 and #531 as separate type-system tracks.
 
-## Focused follow-up issue proposals
+## Focused follow-ups
 
-### A. Docs: clarify `arrayOf` live `length` reads _(addressed in this PR)_
-
-The matrix showed `arrayOf` re-reads `values.length` each iteration, while
-`tupleOf` checks length once. That distinction is now documented on the
-`arrayOf` / `tupleOf` API pages and covered by Jest regressions. No separate
-follow-up issue is required.
-
-### B. Optional strict validation policy _(deferred, not opened now)_
-
-**Why:** An opt-in `{ rejectAccessors: true }` or `{ revalidate: true }` could
-help hostile-input boundaries without changing default identity semantics.
-
-**Why not now:** Incomplete against Proxies and unstable getters; new public
-surface; performance and compatibility analysis would need a dedicated design.
-Revisit only with a concrete consumer need.
-
-### C. Core runtime hardening by default _(not justified)_
-
-Rejected under guard-first philosophy and #535 non-goals (no clone/freeze/hidden
-transform; no unconditional accessor rejection).
+| Proposal                                                           | Status                          |
+| ------------------------------------------------------------------ | ------------------------------- |
+| Concise docs for single-pass observation + consumer guidance       | In this PR                      |
+| Clarify `arrayOf` live `length` vs `tupleOf` one-time length check | In this PR (brief)              |
+| Optional strict accessor / revalidation policy                     | Deferred; not opened            |
+| Default runtime hardening / clone / freeze                         | Not justified                   |
+| `arrayOf` iteration budget against hostile Proxies                 | Deferred; characterization only |
 
 ## How to reproduce
 
 ```bash
 mise exec -- pnpm build
 mise exec -- node research/mutable-getters/run.mjs
-mise exec -- pnpm test -- tests/core/combinators/validation-snapshot.test.ts
+mise exec -- pnpm test -- tests/core/combinators/mutable-getters.test.ts
 ```

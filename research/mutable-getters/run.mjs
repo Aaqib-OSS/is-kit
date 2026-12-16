@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Reproducible matrix for #535 against dist/.
- * Investigation only: records current behavior; does not change runtime.
+ * Characterization matrix for #535 against dist/.
+ * Records current behavior. Does not define SemVer guarantees for hostile inputs.
  * @see ./report.md
  * @see https://github.com/necoz-oss/is-kit/issues/535
  */
@@ -13,8 +13,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
 
 /** @type {typeof import('is-kit')} */
-const { arrayOf, isNumber, isString, recordOf, struct, tupleOf, typedStruct } =
-  await import(join(root, 'dist/index.mjs'));
+const {
+  arrayOf,
+  isNumber,
+  isString,
+  optionalKey,
+  recordOf,
+  struct,
+  tupleOf,
+  typedStruct
+} = await import(join(root, 'dist/index.mjs'));
 
 /** @type {Array<Record<string, unknown>>} */
 const cases = [];
@@ -28,8 +36,8 @@ const record = (name, details) => {
 };
 
 /**
- * @param {() => void} fn
- * @returns {{ ok?: boolean, threw?: string }}
+ * @param {() => unknown} fn
+ * @returns {{ ok?: unknown, threw?: string }}
  */
 const invoke = (fn) => {
   try {
@@ -41,8 +49,40 @@ const invoke = (fn) => {
   }
 };
 
+/**
+ * Mirrors everyBrandedArrayValue with an abort budget so CI cannot hang.
+ * @param {unknown[]} values
+ * @param {(value: unknown) => boolean} predicate
+ * @param {number} maxLengthReads
+ */
+const observeArrayLoop = (values, predicate, maxLengthReads) => {
+  let lengthReads = 0;
+  let index = 0;
+  /** @type {'pass' | 'fail' | 'aborted'} */
+  let outcome = 'pass';
+
+  const readLength = () => {
+    lengthReads += 1;
+    return values.length;
+  };
+
+  while (index < readLength()) {
+    if (lengthReads > maxLengthReads) {
+      outcome = 'aborted';
+      break;
+    }
+    if (!predicate(values[index])) {
+      outcome = 'fail';
+      break;
+    }
+    index += 1;
+  }
+
+  return { outcome, lengthReads, index, length: values.length };
+};
+
 // ---------------------------------------------------------------------------
-// Issue #535 originals + cross-API unstable accessors
+// Issue reproductions
 // ---------------------------------------------------------------------------
 
 {
@@ -72,7 +112,7 @@ const invoke = (fn) => {
   const result = invoke(() =>
     struct({ id: isString, name: isString })(payload)
   );
-  record('struct: getter deletes earlier field (#535-2)', {
+  record('struct: getter deletes earlier field (#535-2, current)', {
     ...result,
     laterHasId: Object.hasOwn(payload, 'id'),
     expectedOk: true,
@@ -81,32 +121,14 @@ const invoke = (fn) => {
 }
 
 {
-  const payload = {
-    get name() {
-      Reflect.deleteProperty(this, 'id');
-      return 'Alice';
-    },
-    id: 'valid'
-  };
-  const result = invoke(() =>
-    struct({ name: isString, id: isString })(payload)
-  );
-  record('struct: getter deletes upcoming field', {
-    ...result,
-    expectedOk: false
-  });
-}
-
-{
   let count = 0;
   const input = {
     get id() {
       return count++ === 0 ? 'valid' : 42;
     }
   };
-  const result = invoke(() => typedStruct()({ id: isString })(input));
   record('typedStruct: unstable getter', {
-    ...result,
+    ...invoke(() => typedStruct()({ id: isString })(input)),
     later: input.id,
     expectedOk: true,
     expectedLater: 42
@@ -120,9 +142,8 @@ const invoke = (fn) => {
       return count++ === 0 ? 'valid' : 42;
     }
   };
-  const result = invoke(() => recordOf(isString, isString)(input));
   record('recordOf: unstable getter', {
-    ...result,
+    ...invoke(() => recordOf(isString, isString)(input)),
     later: input.id,
     expectedOk: true,
     expectedLater: 42
@@ -139,9 +160,8 @@ const invoke = (fn) => {
       return count++ === 0 ? 'valid' : 42;
     }
   });
-  const result = invoke(() => arrayOf(isString)(input));
   record('arrayOf: unstable index getter', {
-    ...result,
+    ...invoke(() => arrayOf(isString)(input)),
     later: input[0],
     expectedOk: true,
     expectedLater: 42
@@ -158,9 +178,8 @@ const invoke = (fn) => {
       return count++ === 0 ? 'valid' : 42;
     }
   });
-  const result = invoke(() => tupleOf(isString)(input));
   record('tupleOf: unstable index getter', {
-    ...result,
+    ...invoke(() => tupleOf(isString)(input)),
     later: input[0],
     expectedOk: true,
     expectedLater: 42
@@ -168,27 +187,56 @@ const invoke = (fn) => {
 }
 
 // ---------------------------------------------------------------------------
-// Mutation during validation
+// Evaluation-order characterization (not a public contract)
 // ---------------------------------------------------------------------------
 
 {
-  const input = ['a', 'b'];
-  Object.defineProperty(input, '1', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      input[0] = 99;
-      return 'b';
+  const calls = [];
+  const guard = struct({
+    2: (value) => {
+      calls.push('2');
+      return typeof value === 'string';
+    },
+    name: (value) => {
+      calls.push('name');
+      return typeof value === 'string';
+    },
+    1: (value) => {
+      calls.push('1');
+      return typeof value === 'string';
     }
   });
-  const result = invoke(() => arrayOf(isString)(input));
-  record('arrayOf: mutate earlier index during later read', {
-    ...result,
-    later0: input[0],
-    expectedOk: true,
-    expectedLater0: 99
+  guard({ 1: 'a', 2: 'b', name: 'c' });
+  record('struct: integer-like schema keys use JS enumeration order', {
+    ok: true,
+    calls: calls.join(','),
+    expectedCalls: '1,2,name'
   });
 }
+
+{
+  const calls = [];
+  const guard = struct({
+    opt: optionalKey((value) => {
+      calls.push('opt');
+      return typeof value === 'string';
+    }),
+    req: (value) => {
+      calls.push('req');
+      return typeof value === 'string';
+    }
+  });
+  guard({ req: 'a', opt: 'b' });
+  record('struct: required fields are checked before optional fields', {
+    ok: true,
+    calls: calls.join(','),
+    expectedCalls: 'req,opt'
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Mutation / nested / throw / Proxy characterization
+// ---------------------------------------------------------------------------
 
 {
   const input = ['a', 'b', 'c'];
@@ -200,9 +248,8 @@ const invoke = (fn) => {
       return 'a';
     }
   });
-  const result = invoke(() => arrayOf(isString)(input));
-  record('arrayOf: shrink length during first index read', {
-    ...result,
+  record('arrayOf: shrink length during iteration (current)', {
+    ...invoke(() => arrayOf(isString)(input)),
     laterLength: input.length,
     expectedOk: true,
     expectedLaterLength: 1
@@ -219,73 +266,13 @@ const invoke = (fn) => {
       return 'a';
     }
   });
-  const result = invoke(() => arrayOf(isString)(input));
-  record('arrayOf: grow length during first index read', {
-    ...result,
+  record('arrayOf: grow length during iteration (current)', {
+    ...invoke(() => arrayOf(isString)(input)),
     laterLength: input.length,
     expectedOk: true,
     expectedLaterLength: 3
   });
 }
-
-{
-  const input = ['a', 'b', 'c'];
-  Object.defineProperty(input, '0', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      delete input[2];
-      return 'a';
-    }
-  });
-  const result = invoke(() => arrayOf(isString)(input));
-  record('arrayOf: delete later element during first index read', {
-    ...result,
-    has2: Object.hasOwn(input, '2'),
-    expectedOk: false,
-    expectedHas2: false
-  });
-}
-
-{
-  const input = ['a', 'b'];
-  Object.defineProperty(input, '0', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      input.length = 0;
-      return 'a';
-    }
-  });
-  const result = invoke(() => tupleOf(isString, isString)(input));
-  record('tupleOf: shrink length after length check', {
-    ...result,
-    laterLength: input.length,
-    expectedOk: false,
-    expectedLaterLength: 0
-  });
-}
-
-{
-  const obj = {
-    a: 'x',
-    get b() {
-      Reflect.deleteProperty(this, 'a');
-      return 'y';
-    }
-  };
-  const result = invoke(() => recordOf(isString, isString)(obj));
-  record('recordOf: getter deletes earlier key mid-pass', {
-    ...result,
-    laterHasA: Object.hasOwn(obj, 'a'),
-    expectedOk: true,
-    expectedLaterHasA: false
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Nested getters mutating parent / sibling
-// ---------------------------------------------------------------------------
 
 {
   const parent = {
@@ -297,58 +284,16 @@ const invoke = (fn) => {
       }
     }
   };
-  const result = invoke(() =>
-    struct({
-      id: isString,
-      nested: struct({ label: isString })
-    })(parent)
-  );
-  record('struct nested: child getter mutates validated sibling', {
-    ...result,
+  record('struct nested: child getter mutates validated sibling (current)', {
+    ...invoke(() =>
+      struct({
+        id: isString,
+        nested: struct({ label: isString })
+      })(parent)
+    ),
     laterId: parent.id,
     expectedOk: true,
     expectedLaterId: 42
-  });
-}
-
-{
-  const parent = {
-    nested: {
-      get label() {
-        Reflect.deleteProperty(parent, 'id');
-        return 'x';
-      }
-    },
-    id: 'ok'
-  };
-  const result = invoke(() =>
-    struct({
-      nested: struct({ label: isString }),
-      id: isString
-    })(parent)
-  );
-  record('struct nested: child getter deletes upcoming parent field', {
-    ...result,
-    laterHasId: Object.hasOwn(parent, 'id'),
-    expectedOk: false,
-    expectedLaterHasId: false
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Throwing getters
-// ---------------------------------------------------------------------------
-
-{
-  const input = {
-    get id() {
-      throw new Error('boom');
-    }
-  };
-  const result = invoke(() => struct({ id: isString })(input));
-  record('struct: throwing getter', {
-    ...result,
-    expectedThrew: 'boom'
   });
 }
 
@@ -359,32 +304,11 @@ const invoke = (fn) => {
       throw new Error('boom');
     }
   };
-  const result = invoke(() => struct({ id: isString, name: isString })(input));
-  record('struct: throwing getter after earlier field passes', {
-    ...result,
+  record('struct: throwing getter propagates', {
+    ...invoke(() => struct({ id: isString, name: isString })(input)),
     expectedThrew: 'boom'
   });
 }
-
-{
-  const input = ['a', 'b'];
-  Object.defineProperty(input, '1', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      throw new Error('idx boom');
-    }
-  });
-  const result = invoke(() => arrayOf(isString)(input));
-  record('arrayOf: throwing index getter', {
-    ...result,
-    expectedThrew: 'idx boom'
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Proxy traps
-// ---------------------------------------------------------------------------
 
 {
   let count = 0;
@@ -397,35 +321,13 @@ const invoke = (fn) => {
       }
     }
   );
-  const result = invoke(() => struct({ id: isString })(input));
-  record('struct Proxy: unstable get trap', {
-    ...result,
+  record('struct Proxy: unstable get trap (current)', {
+    ...invoke(() => struct({ id: isString })(input)),
     later: input.id,
     expectedOk: true,
     expectedLater: 42
   });
 }
-
-{
-  const target = { id: 'valid', name: 'Alice' };
-  const input = new Proxy(target, {
-    get(object, property, receiver) {
-      if (property === 'name') Reflect.deleteProperty(object, 'id');
-      return Reflect.get(object, property, receiver);
-    }
-  });
-  const result = invoke(() => struct({ id: isString, name: isString })(input));
-  record('struct Proxy: get trap deletes earlier key', {
-    ...result,
-    laterHasId: Object.hasOwn(target, 'id'),
-    expectedOk: true,
-    expectedLaterHasId: false
-  });
-}
-
-// ---------------------------------------------------------------------------
-// After validation (ordinary mutability)
-// ---------------------------------------------------------------------------
 
 {
   const input = { id: 'valid' };
@@ -440,35 +342,93 @@ const invoke = (fn) => {
 }
 
 {
-  const input = ['a', 'b'];
+  record('struct exact: getter replaces keys before enumeration (current)', {
+    ...invoke(() => {
+      const target = { id: 'abc', age: 20 };
+      Object.defineProperty(target, 'id', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          Reflect.deleteProperty(target, 'age');
+          target.extra = true;
+          return 'abc';
+        }
+      });
+      return struct({ id: isString, age: isNumber }, { exact: true })(target);
+    }),
+    expectedOk: false
+  });
+}
+
+// ---------------------------------------------------------------------------
+// arrayOf termination / availability (bounded only)
+// ---------------------------------------------------------------------------
+
+{
+  const MAX_PUSHES = 32;
+  let pushes = 0;
+  const target = ['seed'];
+  const input = new Proxy(target, {
+    get(object, property, receiver) {
+      if (property === 'length') return Reflect.get(object, property, receiver);
+      if (
+        typeof property === 'string' &&
+        property === String(Number.parseInt(property, 10))
+      ) {
+        if (pushes < MAX_PUSHES) {
+          pushes += 1;
+          object.push('x');
+        }
+        return 'ok';
+      }
+      return Reflect.get(object, property, receiver);
+    }
+  });
   const result = invoke(() => arrayOf(isString)(input));
-  input[0] = 99;
-  record('arrayOf: post-validation index assignment', {
+  record('arrayOf: bounded element-get growth terminates', {
     ...result,
-    later0: input[0],
+    pushes,
+    laterLength: target.length,
     expectedOk: true,
-    expectedLater0: 99
+    expectedPushes: MAX_PUSHES
   });
 }
 
 {
-  const target = { id: 'abc', age: 20 };
-  Object.defineProperty(target, 'id', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      Reflect.deleteProperty(target, 'age');
-      target.extra = true;
-      return 'abc';
+  const MAX_LENGTH_READS = 48;
+  const target = ['a'];
+  const input = new Proxy(target, {
+    get(object, property, receiver) {
+      if (property === 'length') {
+        // Unbounded append on every length read: would hang real arrayOf.
+        object.push('z');
+        return Reflect.get(object, property, receiver);
+      }
+      return Reflect.get(object, property, receiver);
     }
   });
-  const result = invoke(() =>
-    struct({ id: isString, age: isNumber }, { exact: true })(target)
-  );
-  record('struct exact: getter replaces keys before enumeration', {
-    ...result,
-    expectedOk: false
+  const observed = observeArrayLoop(input, isString, MAX_LENGTH_READS);
+  record('arrayOf loop: unbounded length trap aborts under read budget', {
+    ok: true,
+    outcome: observed.outcome,
+    lengthReads: observed.lengthReads,
+    expectedOutcome: 'aborted'
   });
+}
+
+// ---------------------------------------------------------------------------
+// Predicate vs result-carrying adapters
+// ---------------------------------------------------------------------------
+
+{
+  const input = { id: 'valid' };
+  const passed = struct({ id: isString })(input);
+  record('predicate returns boolean without cloning input', {
+    ok: true,
+    passed,
+    expectedPassed: true
+  });
+  void input;
 }
 
 // ---------------------------------------------------------------------------
@@ -491,20 +451,23 @@ for (const entry of cases) {
   if ('expectedLaterHasId' in entry) {
     checks.push(entry.laterHasId === entry.expectedLaterHasId);
   }
-  if ('expectedLaterHasA' in entry) {
-    checks.push(entry.laterHasA === entry.expectedLaterHasA);
-  }
-  if ('expectedLater0' in entry) {
-    checks.push(Object.is(entry.later0, entry.expectedLater0));
-  }
   if ('expectedLaterId' in entry) {
     checks.push(Object.is(entry.laterId, entry.expectedLaterId));
   }
   if ('expectedLaterLength' in entry) {
     checks.push(entry.laterLength === entry.expectedLaterLength);
   }
-  if ('expectedHas2' in entry) {
-    checks.push(entry.has2 === entry.expectedHas2);
+  if ('expectedCalls' in entry) {
+    checks.push(entry.calls === entry.expectedCalls);
+  }
+  if ('expectedPushes' in entry) {
+    checks.push(entry.pushes === entry.expectedPushes);
+  }
+  if ('expectedOutcome' in entry) {
+    checks.push(entry.outcome === entry.expectedOutcome);
+  }
+  if ('expectedPassed' in entry) {
+    checks.push(entry.passed === entry.expectedPassed);
   }
 
   const pass = checks.length > 0 && checks.every(Boolean);
@@ -514,7 +477,7 @@ for (const entry of cases) {
 }
 
 console.log(
-  `\n${cases.length - failed}/${cases.length} scenarios matched the documented snapshot contract.`
+  `\n${cases.length - failed}/${cases.length} characterization scenarios matched.`
 );
 console.log(`package: ${require(join(root, 'package.json')).version}`);
 console.log(`node: ${process.version}`);

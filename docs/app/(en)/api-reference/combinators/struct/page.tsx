@@ -186,17 +186,15 @@ export default function StructPage() {
       </Stack>
       <Stack variant='section' gap='sm'>
         <Stack gap='xs'>
-          <Heading variant='h2'>Validation snapshot</Heading>
+          <Heading variant='h2'>Single-pass observation</Heading>
           <Paragraph>
-            <code>struct</code> reads each declared field once during the call
-            and returns the same object reference. It does not clone, copy field
-            values, or freeze the input. A getter that changes on a later read,
-            or a getter that mutates another field while validation is still
-            running, can leave an object that no longer matches the narrowed
-            type after the guard returns. Plain assignments after a successful
-            check are ordinary JavaScript mutability and are also outside the
-            guard contract. The same snapshot model applies to{' '}
-            <code>typedStruct</code>, which shares this runtime.
+            <code>struct</code> returns a boolean. It reads declared fields
+            during the call and does not clone, freeze, or rewrite the input. A{' '}
+            <code>true</code> result means those observed reads passed — not
+            that every field was simultaneously valid, or that later reads will
+            agree. Prefer plain data at trust boundaries; effectful getters and
+            hostile Proxies are outside the ordinary-data contract.{' '}
+            <code>typedStruct</code> shares this runtime.
           </Paragraph>
         </Stack>
       </Stack>
