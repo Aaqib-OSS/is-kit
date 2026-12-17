@@ -47,6 +47,10 @@ export const isInfiniteNumber = /* @__PURE__ */ and(
 );
 /**
  * Checks whether a number is finite.
+ *
+ * Note: Rejecting a number here does not exclude `number` from the input type.
+ * For reusable finite validation without false-branch exclusion, compose
+ * {@link isNumberPrimitive} with {@link constraint}.
  * @returns Refinement that accepts only finite numbers.
  */
 // WHY: Capture `Number.isFinite` at module init inside a pure IIFE (same as
@@ -59,6 +63,10 @@ export const isFiniteNumber = /* @__PURE__ */ (() =>
  * Rejects `NaN`, `Infinity`, and `-Infinity`, so it is stricter than
  * `typeof value === 'number'`. Use {@link isNumberPrimitive} for the full
  * `number` primitive domain.
+ *
+ * Note: Failure does not prove the value is outside `number`. Prefer
+ * {@link isNumberPrimitive} for type discrimination, or compose a
+ * {@link constraint} Check for finite validation without false-branch exclusion.
  * @returns Predicate narrowing to finite `number`.
  */
 export const isNumber = /* @__PURE__ */ and(isNumberPrimitive, isFiniteNumber);
@@ -85,6 +93,10 @@ export const isSafeInteger = /* @__PURE__ */ (() =>
  * Checks whether a value is a positive finite number (> 0).
  *
  * Uses `isNumber` internally to exclude NaN and ±Infinity.
+ *
+ * Note: Failure can still leave a number (for example `-1`). Prefer
+ * `and(isNumberPrimitive, constraint(n => n > 0))` when false-branch exclusion
+ * must stay sound.
  * @returns Predicate narrowing to positive `number`.
  */
 export const isPositive = /* @__PURE__ */ and(
@@ -97,6 +109,9 @@ export const isPositive = /* @__PURE__ */ and(
  *
  * Uses `isNumber` internally to exclude NaN and ±Infinity.
  * Note: `-0` is not considered negative (consistent with `< 0`).
+ *
+ * Note: Failure can still leave a number (for example `1`). Prefer a
+ * {@link constraint} Check when false-branch exclusion must stay sound.
  * @returns Predicate narrowing to negative `number`.
  */
 export const isNegative = /* @__PURE__ */ and(
@@ -107,6 +122,8 @@ export const isNegative = /* @__PURE__ */ and(
 /**
  * Checks whether a value is a finite number that equals zero (including `-0`).
  *
+ * Note: Failure can still leave a number. Prefer a {@link constraint} Check
+ * when false-branch exclusion must stay sound.
  * @returns Predicate narrowing to zero `number`.
  */
 export const isZero = /* @__PURE__ */ and(

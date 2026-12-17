@@ -27,7 +27,10 @@ version.
 
 `isNumberPrimitive` covers the full JavaScript number primitive domain, including
 `NaN`, `Infinity`, and `-Infinity`. `isNumber` rejects all three. A false result
-from `isNumber` can still leave a number at runtime.
+from `isNumber`, `isPositive`, or similar finite/sign helpers can still leave a
+number at runtime. TypeScript may nevertheless exclude `number` from a
+`number | string` false branch, which is unsound. Use `isNumberPrimitive` for
+type discrimination and a `constraint` Check for numeric value rules.
 
 ```ts
 import { isNumber, isNumberPrimitive } from 'is-kit';

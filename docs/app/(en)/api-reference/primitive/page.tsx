@@ -89,8 +89,10 @@ export default function PrimitivePage() {
             <code>isFiniteNumber</code> for a value already known to be a
             number. Both reject <code>NaN</code> and infinities, so a false
             result can still leave a number at runtime. Other numeric helpers
-            such as <code>isPositive</code> can also reject numbers. For custom
-            numeric constraints, compose a{' '}
+            such as <code>isPositive</code> can also reject numbers. TypeScript
+            may still exclude <code>number</code> from a{' '}
+            <code>number | string</code> false branch after those helpers, which
+            is unsound. For custom numeric constraints, compose a{' '}
             <TextLink href={API_REFERENCE_PATHS.predicate}>Check</TextLink>.
           </Paragraph>
         </Stack>
