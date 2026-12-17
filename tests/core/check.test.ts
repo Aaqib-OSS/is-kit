@@ -13,6 +13,19 @@ describe('success-oriented checks', () => {
     expect(check(-1)).toBe(false);
   });
 
+  it('returns a frozen constraint without invoking or annotating it', () => {
+    const callback = Object.freeze(jest.fn((value: number) => value > 0));
+    const keys = Reflect.ownKeys(callback);
+    const check = constraint(callback);
+
+    expect(check).toBe(callback);
+    expect(callback).not.toHaveBeenCalled();
+    expect(Reflect.ownKeys(check)).toEqual(keys);
+    expect(check(1)).toBe(true);
+    expect(check(-1)).toBe(false);
+    expect(Reflect.ownKeys(check)).toEqual(keys);
+  });
+
   it('parses positive numbers and leaves other numbers eligible on failure', () => {
     const positive = and(
       isNumberPrimitive,
