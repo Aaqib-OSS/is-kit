@@ -44,7 +44,9 @@ const falseBranchExample = `import { and, isNumberPrimitive, predicateToRefine }
 
 const isPositive = and(
   isNumberPrimitive,
-  predicateToRefine<number>((value) => value > 0)
+  predicateToRefine<number>(
+    (value) => Number.isFinite(value) && value > 0
+  )
 );
 
 function example(value: number | string) {
@@ -57,9 +59,10 @@ function example(value: number | string) {
 
 const checkExample = `import { and, constraint, isNumberPrimitive, safeParse, safeParseWith } from 'is-kit';
 
+// Same acceptance as isPositive: finite and > 0 (rejects Infinity).
 const positive = and(
   isNumberPrimitive,
-  constraint((value: number) => value > 0)
+  constraint((value: number) => Number.isFinite(value) && value > 0)
 );
 // Check<unknown, number>
 
@@ -86,7 +89,7 @@ if (parsed.valid) {
 const inlineConstraintExample = `import { isNumberPrimitive } from 'is-kit';
 
 declare const input: unknown;
-if (isNumberPrimitive(input) && input > 0) {
+if (isNumberPrimitive(input) && Number.isFinite(input) && input > 0) {
   // input is number
 }`;
 

@@ -24,6 +24,7 @@ export const isNumberPrimitive = /* @__PURE__ */ define<number>(
  * Checks whether a value is `NaN`.
  *
  * Equivalent to `Number.isNaN(value)` without coercion.
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Predicate narrowing to `number` (`NaN` only).
  */
 // WHY: Pure IIFE keeps module-init capture of `Number.isNaN` (so later global
@@ -34,6 +35,7 @@ export const isNaN = /* @__PURE__ */ (() => define<number>(Number.isNaN))();
 /**
  * Checks whether a value is an infinite number (±Infinity).
  *
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Predicate narrowing to `number` (Infinity or -Infinity).
  */
 // WHY: Nested `@__PURE__` on `predicateToRefine` is required so esbuild can
@@ -47,6 +49,8 @@ export const isInfiniteNumber = /* @__PURE__ */ and(
 );
 /**
  * Checks whether a number is finite.
+ *
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Refinement that accepts only finite numbers.
  */
 // WHY: Capture `Number.isFinite` at module init inside a pure IIFE (same as
@@ -57,8 +61,14 @@ export const isFiniteNumber = /* @__PURE__ */ (() =>
  * Checks whether a value is a finite number.
  *
  * Rejects `NaN`, `Infinity`, and `-Infinity`, so it is stricter than
- * `typeof value === 'number'`. Use {@link isNumberPrimitive} for the full
- * `number` primitive domain.
+ * `typeof value === 'number'`. Use {@link isNumberPrimitive} to discriminate
+ * the full `number` primitive domain from other types. Other numeric helpers
+ * such as {@link isPositive} add further value constraints on top of finiteness.
+ *
+ * Note: A false result can still be a number. TypeScript may still exclude
+ * `number` from a union in the false branch. For finite validation without
+ * that exclusion, compose {@link isNumberPrimitive} with a {@link constraint}
+ * Check.
  * @returns Predicate narrowing to finite `number`.
  */
 export const isNumber = /* @__PURE__ */ and(isNumberPrimitive, isFiniteNumber);
@@ -67,6 +77,7 @@ export const isNumber = /* @__PURE__ */ and(isNumberPrimitive, isFiniteNumber);
  * Checks whether a value is an integer number.
  *
  * Equivalent to `Number.isInteger(value)`.
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Predicate narrowing to integer `number`.
  */
 export const isInteger = /* @__PURE__ */ (() =>
@@ -76,6 +87,7 @@ export const isInteger = /* @__PURE__ */ (() =>
  * Checks whether a value is a safe integer.
  *
  * Equivalent to `Number.isSafeInteger(value)`.
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Predicate narrowing to safe-integer `number`.
  */
 export const isSafeInteger = /* @__PURE__ */ (() =>
@@ -84,7 +96,10 @@ export const isSafeInteger = /* @__PURE__ */ (() =>
 /**
  * Checks whether a value is a positive finite number (> 0).
  *
- * Uses `isNumber` internally to exclude NaN and ±Infinity.
+ * Uses {@link isNumber} internally to exclude NaN and ±Infinity.
+ * Note: A false result can still be a number. See {@link isNumber}. An
+ * equivalent Check is
+ * `and(isNumberPrimitive, constraint((n: number) => Number.isFinite(n) && n > 0))`.
  * @returns Predicate narrowing to positive `number`.
  */
 export const isPositive = /* @__PURE__ */ and(
@@ -95,8 +110,9 @@ export const isPositive = /* @__PURE__ */ and(
 /**
  * Checks whether a value is a negative finite number (< 0).
  *
- * Uses `isNumber` internally to exclude NaN and ±Infinity.
+ * Uses {@link isNumber} internally to exclude NaN and ±Infinity.
  * Note: `-0` is not considered negative (consistent with `< 0`).
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Predicate narrowing to negative `number`.
  */
 export const isNegative = /* @__PURE__ */ and(
@@ -107,6 +123,7 @@ export const isNegative = /* @__PURE__ */ and(
 /**
  * Checks whether a value is a finite number that equals zero (including `-0`).
  *
+ * Note: A false result can still be a number. See {@link isNumber}.
  * @returns Predicate narrowing to zero `number`.
  */
 export const isZero = /* @__PURE__ */ and(
