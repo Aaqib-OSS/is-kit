@@ -87,13 +87,14 @@ export default function PrimitivePage() {
             <code>NaN</code>, <code>Infinity</code>, and <code>-Infinity</code>.
             Use <code>isNumber</code> to validate finite numbers, or{' '}
             <code>isFiniteNumber</code> for a value already known to be a
-            number. Both reject <code>NaN</code> and infinities, so a false
-            result can still leave a number at runtime. Other numeric helpers
-            such as <code>isPositive</code> can also reject numbers. TypeScript
-            may still exclude <code>number</code> from a{' '}
-            <code>number | string</code> false branch after those helpers, which
-            is unsound. For custom numeric constraints, compose a{' '}
-            <TextLink href={API_REFERENCE_PATHS.predicate}>Check</TextLink>.
+            number. Helpers such as <code>isPositive</code> add further numeric
+            constraints. A false result from those finite or constrained helpers
+            can still leave a number at runtime, and TypeScript may still
+            exclude <code>number</code> from a <code>number | string</code>{' '}
+            false branch. Guards remain the default for two-sided type checks.
+            For reusable value constraints without that exclusion, compose a{' '}
+            <TextLink href={API_REFERENCE_PATHS.predicate}>Check</TextLink> and
+            match the helper&apos;s runtime rule when replacing one.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />

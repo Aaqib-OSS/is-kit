@@ -146,9 +146,10 @@ export const isArray = /* @__PURE__ */ (() =>
 /**
  * Checks whether a value is a valid `Date` instance (not `Invalid Date`).
  *
- * Note: Invalid dates still belong to the TypeScript `Date` type, so failure
- * does not prove the value is outside `Date`. Prefer a {@link constraint}
- * after an object/date shape check when false-branch exclusion must stay sound.
+ * From `unknown`, success establishes a valid `Date`. An already-typed `Date`
+ * can still fail when it is invalid; that failure does not mean the value left
+ * the `Date` type. For validity alone on a known `Date`, use a boolean
+ * condition or {@link constraint} rather than relying on false-branch narrowing.
  * @returns Predicate narrowing to `Date`.
  */
 export const isDate = /* @__PURE__ */ define<Date>((value) => {
