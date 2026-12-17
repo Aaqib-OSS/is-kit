@@ -99,7 +99,7 @@ export const isSafeInteger = /* @__PURE__ */ (() =>
  * Uses {@link isNumber} internally to exclude NaN and ±Infinity.
  * Note: A false result can still be a number. See {@link isNumber}. An
  * equivalent Check is
- * `and(isNumberPrimitive, constraint(n => Number.isFinite(n) && n > 0))`.
+ * `and(isNumberPrimitive, constraint((n: number) => Number.isFinite(n) && n > 0))`.
  * @returns Predicate narrowing to positive `number`.
  */
 export const isPositive = /* @__PURE__ */ and(

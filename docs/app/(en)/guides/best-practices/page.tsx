@@ -44,7 +44,9 @@ const falseBranchExample = `import { and, isNumberPrimitive, predicateToRefine }
 
 const isPositive = and(
   isNumberPrimitive,
-  predicateToRefine<number>((value) => value > 0)
+  predicateToRefine<number>(
+    (value) => Number.isFinite(value) && value > 0
+  )
 );
 
 function example(value: number | string) {
