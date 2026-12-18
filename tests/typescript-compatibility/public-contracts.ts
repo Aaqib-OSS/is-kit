@@ -11,6 +11,7 @@ import {
   isString,
   not,
   oneOfValues,
+  optional,
   optionalKey,
   or,
   predicateToRefine,
@@ -230,6 +231,97 @@ if (shaped(unknownStruct)) {
   void remaining;
 }
 void shapedType;
+
+// it: preserves conservative inference for conditionally optional struct fields
+function makeConditionalGuard(optionalMode: boolean) {
+  return struct({
+    tag: optionalMode ? optionalKey(isString) : isString
+  });
+}
+const conditionalGuard = makeConditionalGuard(true);
+type ConditionalSuccess = { readonly tag?: string };
+const conditionalType: Assert<
+  Equal<typeof conditionalGuard, Predicate<ConditionalSuccess>>
+> = true;
+declare let unknownConditional: unknown;
+if (conditionalGuard(unknownConditional)) {
+  const inferred: Assert<Equal<typeof unknownConditional, ConditionalSuccess>> =
+    true;
+  const optionalKeys: Assert<
+    Equal<OptionalObjectKeys<typeof unknownConditional>, 'tag'>
+  > = true;
+  const requiredKeys: Assert<
+    Equal<RequiredObjectKeys<typeof unknownConditional>, never>
+  > = true;
+  const tag: Assert<Equal<typeof unknownConditional.tag, string | undefined>> =
+    true;
+  // @ts-expect-error: A potentially absent property is not unconditionally present.
+  const requiredTag: string = unknownConditional.tag;
+  const possibleTag: string | undefined = unknownConditional.tag;
+  void inferred;
+  void optionalKeys;
+  void requiredKeys;
+  void tag;
+  void requiredTag;
+  void possibleTag;
+} else {
+  const remaining: Assert<Equal<typeof unknownConditional, unknown>> = true;
+  void remaining;
+}
+void conditionalType;
+
+function makeMixedConditionalGuard(mode: boolean) {
+  return struct({
+    tag: mode ? optionalKey(isString) : isNumberPrimitive
+  });
+}
+const mixedConditionalGuard = makeMixedConditionalGuard(true);
+type MixedConditionalSuccess = { readonly tag?: string | number };
+const mixedConditionalType: Assert<
+  Equal<typeof mixedConditionalGuard, Predicate<MixedConditionalSuccess>>
+> = true;
+declare let unknownMixedConditional: unknown;
+if (mixedConditionalGuard(unknownMixedConditional)) {
+  const inferred: Assert<
+    Equal<typeof unknownMixedConditional, MixedConditionalSuccess>
+  > = true;
+  const tag: Assert<
+    Equal<typeof unknownMixedConditional.tag, string | number | undefined>
+  > = true;
+  // @ts-expect-error: Mixed success does not guarantee that the property exists.
+  const requiredMixed: string | number = unknownMixedConditional.tag;
+  // @ts-expect-error: Mixed success does not guarantee a string value.
+  const alwaysString: string = unknownMixedConditional.tag;
+  // @ts-expect-error: Mixed success does not guarantee a number value.
+  const alwaysNumber: number = unknownMixedConditional.tag;
+  void inferred;
+  void tag;
+  void requiredMixed;
+  void alwaysString;
+  void alwaysNumber;
+}
+void mixedConditionalType;
+
+const requiredUndefined = struct({ tag: optional(isString) });
+type RequiredUndefinedSuccess = { readonly tag: string | undefined };
+const requiredUndefinedType: Assert<
+  Equal<typeof requiredUndefined, Predicate<RequiredUndefinedSuccess>>
+> = true;
+const optionalKeyOnly = struct({ tag: optionalKey(isString) });
+type OptionalKeySuccess = { readonly tag?: string };
+const optionalKeyType: Assert<
+  Equal<typeof optionalKeyOnly, Predicate<OptionalKeySuccess>>
+> = true;
+const optionalKeyUndefined = struct({
+  tag: optionalKey(optional(isString))
+});
+type OptionalKeyUndefinedSuccess = { readonly tag?: string | undefined };
+const optionalKeyUndefinedType: Assert<
+  Equal<typeof optionalKeyUndefined, Predicate<OptionalKeyUndefinedSuccess>>
+> = true;
+void requiredUndefinedType;
+void optionalKeyType;
+void optionalKeyUndefinedType;
 
 const record = recordOf(isString, isNumberPrimitive);
 const recordType: Assert<
