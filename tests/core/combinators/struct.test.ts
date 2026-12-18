@@ -713,4 +713,138 @@ describe('struct', () => {
       expect(laterValue).not.toHaveBeenCalled();
     });
   });
+
+  describe.each([false, true])(
+    'conditional optionalKey fields with exact=%s',
+    (exact) => {
+      const makeGuard = (optionalMode: boolean) =>
+        struct(
+          {
+            tag: optionalMode ? optionalKey(isString) : isString
+          },
+          { exact }
+        );
+
+      it.each([
+        {
+          mode: 'optional',
+          optionalMode: true,
+          missing: true,
+          valid: true,
+          undefinedValue: false,
+          invalid: false
+        },
+        {
+          mode: 'required',
+          optionalMode: false,
+          missing: false,
+          valid: true,
+          undefinedValue: false,
+          invalid: false
+        }
+      ] as const)(
+        'preserves $mode runtime acceptance',
+        ({ optionalMode, missing, valid, undefinedValue, invalid }) => {
+          const guard = makeGuard(optionalMode);
+
+          expect(guard({})).toBe(missing);
+          expect(guard({ tag: 'ok' })).toBe(valid);
+          expect(guard({ tag: undefined })).toBe(undefinedValue);
+          expect(guard({ tag: 1 })).toBe(invalid);
+        }
+      );
+
+      it('preserves mixed value-type acceptance for each selected mode', () => {
+        const makeMixed = (optionalMode: boolean) =>
+          struct(
+            {
+              tag: optionalMode ? optionalKey(isString) : isNumber
+            },
+            { exact }
+          );
+
+        expect(makeMixed(true)({})).toBe(true);
+        expect(makeMixed(true)({ tag: 'ok' })).toBe(true);
+        expect(makeMixed(true)({ tag: 1 })).toBe(false);
+        expect(makeMixed(true)({ tag: undefined })).toBe(false);
+
+        expect(makeMixed(false)({})).toBe(false);
+        expect(makeMixed(false)({ tag: 1 })).toBe(true);
+        expect(makeMixed(false)({ tag: 'ok' })).toBe(false);
+        expect(makeMixed(false)({ tag: undefined })).toBe(false);
+      });
+
+      it('preserves independent and shared conditional fields', () => {
+        const independent = (leftOptional: boolean, rightOptional: boolean) =>
+          struct(
+            {
+              left: leftOptional ? optionalKey(isString) : isString,
+              right: rightOptional ? optionalKey(isNumber) : isNumber
+            },
+            { exact }
+          );
+        const shared = (optionalMode: boolean) =>
+          struct(
+            {
+              left: optionalMode ? optionalKey(isString) : isString,
+              right: optionalMode ? optionalKey(isNumber) : isNumber
+            },
+            { exact }
+          );
+
+        expect(independent(true, false)({ right: 1 })).toBe(true);
+        expect(independent(true, false)({})).toBe(false);
+        expect(independent(false, true)({ left: 'ok' })).toBe(true);
+        expect(independent(false, true)({ left: 'ok', right: 1 })).toBe(true);
+        expect(shared(true)({})).toBe(true);
+        expect(shared(true)({ left: 'ok', right: 1 })).toBe(true);
+        expect(shared(false)({})).toBe(false);
+        expect(shared(false)({ left: 'ok', right: 1 })).toBe(true);
+      });
+
+      it('preserves nested conditional field acceptance', () => {
+        const makeNested = (optionalMode: boolean) =>
+          struct(
+            {
+              inner: optionalMode
+                ? optionalKey(struct({ tag: isString }))
+                : struct({ tag: isString })
+            },
+            { exact }
+          );
+
+        expect(makeNested(true)({})).toBe(true);
+        expect(makeNested(true)({ inner: { tag: 'ok' } })).toBe(true);
+        expect(makeNested(true)({ inner: {} })).toBe(false);
+        expect(makeNested(false)({})).toBe(false);
+        expect(makeNested(false)({ inner: { tag: 'ok' } })).toBe(true);
+      });
+
+      it('preserves optional, optionalKey, and optionalKey(optional) distinctions', () => {
+        const valueOptional = struct({ tag: optional(isString) }, { exact });
+        const keyOptional = struct({ tag: optionalKey(isString) }, { exact });
+        const keyAndValue = struct(
+          { tag: optionalKey(optional(isString)) },
+          { exact }
+        );
+
+        expect(valueOptional({})).toBe(false);
+        expect(valueOptional({ tag: undefined })).toBe(true);
+        expect(valueOptional({ tag: 'ok' })).toBe(true);
+        expect(keyOptional({})).toBe(true);
+        expect(keyOptional({ tag: undefined })).toBe(false);
+        expect(keyOptional({ tag: 'ok' })).toBe(true);
+        expect(keyAndValue({})).toBe(true);
+        expect(keyAndValue({ tag: undefined })).toBe(true);
+        expect(keyAndValue({ tag: 'ok' })).toBe(true);
+      });
+
+      it('preserves extra-key rejection in exact mode', () => {
+        const guard = makeGuard(true);
+
+        expect(guard({ extra: true })).toBe(!exact);
+        expect(guard({ tag: 'ok', extra: true })).toBe(!exact);
+      });
+    }
+  );
 });

@@ -58,16 +58,19 @@ type InferSchemaField<F> =
       ? GuardedOf<G>
       : never;
 
+// WHY: `S[K] extends OptionalSchemaField<...>` is non-distributive, so a mixed
+// required/optional union is classified as required even though runtime can
+// accept a missing key. Distribute first and treat the key as optional when
+// any supported alternative permits absence.
+type HasOptionalSchemaDefinition<F> =
+  F extends OptionalSchemaField<Predicate<unknown>> ? true : false;
+
 type RequiredSchemaKeys<S extends SchemaShape<S>> = {
-  [K in keyof S]-?: S[K] extends OptionalSchemaField<Predicate<unknown>>
-    ? never
-    : K;
+  [K in keyof S]-?: true extends HasOptionalSchemaDefinition<S[K]> ? never : K;
 }[keyof S];
 
 type OptionalSchemaKeys<S extends SchemaShape<S>> = {
-  [K in keyof S]-?: S[K] extends OptionalSchemaField<Predicate<unknown>>
-    ? K
-    : never;
+  [K in keyof S]-?: true extends HasOptionalSchemaDefinition<S[K]> ? K : never;
 }[keyof S];
 
 /**

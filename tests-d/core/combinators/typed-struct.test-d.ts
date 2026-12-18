@@ -1,11 +1,11 @@
-import { expectAssignable, expectType } from 'tsd';
+import { expectAssignable, expectError, expectType } from 'tsd';
 import {
   arrayOf,
   oneOfValues,
   optionalKey,
   typedStruct
 } from '@/core/combinators';
-import { nullable } from '@/core/nullish';
+import { nullable, optional } from '@/core/nullish';
 import { isBoolean, isNumber, isString } from '@/core/primitive';
 import type { Predicate } from '@/types';
 import type {
@@ -338,3 +338,35 @@ const indexedGuard = typedStruct<Record<string, string>>()({
   name: optionalKey(isString)
 });
 expectType<Predicate<Readonly<{ name?: string }>>>(indexedGuard);
+
+// it: rejects mixed optional/required fields without weakening constraints
+expectError(
+  typedStruct<{ tag: string }>()({
+    tag: Math.random() > 0.5 ? optionalKey(isString) : isString
+  })
+);
+expectError(
+  typedStruct<{ tag?: string }>()({
+    tag: Math.random() > 0.5 ? optionalKey(isString) : isString
+  })
+);
+expectError(
+  typedStruct<{ tag: string | undefined }>()({
+    tag: optionalKey(isString)
+  })
+);
+
+const requiredUndefinedTarget = typedStruct<{ tag: string | undefined }>()({
+  tag: optional(isString)
+});
+expectType<Predicate<Readonly<{ tag: string | undefined }>>>(
+  requiredUndefinedTarget
+);
+const optionalUndefinedTarget = typedStruct<{
+  tag?: string | undefined;
+}>()({
+  tag: optionalKey(optional(isString))
+});
+expectType<Predicate<Readonly<{ tag?: string | undefined }>>>(
+  optionalUndefinedTarget
+);
