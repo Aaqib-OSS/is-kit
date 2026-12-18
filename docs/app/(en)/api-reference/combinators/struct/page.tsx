@@ -99,6 +99,27 @@ const optionalityRows = [
   }
 ] as const;
 
+const conditionalSample = `function makeGuard(mode: boolean) {
+  return struct({
+    tag: mode ? optionalKey(isString) : isString,
+  });
+}`;
+
+const conditionalSuccessType = `{
+  readonly tag?: string;
+}`;
+
+const falseBranchSample = `const guard = makeGuard(false);
+
+function example(value: { tag?: string } | number) {
+  if (!guard(value)) {
+    // TypeScript narrows value to number.
+    // However, value could still be {} at runtime.
+  }
+}
+
+example({});`;
+
 const payloadSample = `import { isNumber, isString, optional, optionalKey, struct } from 'is-kit';
 
 const tag: string | undefined = undefined;
@@ -169,6 +190,43 @@ export default function StructPage() {
           <code>optionalKey(optional(guard))</code>. See{' '}
           <TextLink href={API_REFERENCE_PATHS.nullish}>nullish</TextLink> for{' '}
           <code>optional</code> itself.
+        </Paragraph>
+      </Stack>
+      <Stack variant='section' gap='sm'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Conditional schema fields</Heading>
+          <Paragraph>
+            When a schema field is conditionally defined using{' '}
+            <code>optionalKey()</code> or a regular guard, is-kit infers the
+            property as optional if any possible field definition allows it to
+            be absent.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={conditionalSample} language='ts' />
+        <Paragraph>The inferred success type is:</Paragraph>
+        <CodeBlock code={conditionalSuccessType} language='ts' />
+        <Paragraph>
+          This conservative inference accounts for all possible schema
+          configurations without incorrectly guaranteeing property presence.
+        </Paragraph>
+        <Heading variant='h3'>False-branch limitation</Heading>
+        <Paragraph>
+          The inferred type describes successful validation, but it does not
+          necessarily describe the exact set of values accepted by a dynamically
+          selected schema.
+        </Paragraph>
+        <CodeBlock code={falseBranchSample} language='ts' />
+        <Paragraph>
+          Avoid relying on negative narrowing when the selected schema accepts
+          only a subset of its inferred type.
+        </Paragraph>
+        <Paragraph>
+          This limitation is part of the existing two-sided predicate contract
+          and is tracked in{' '}
+          <TextLink href='https://github.com/necoz-oss/is-kit/issues/591'>
+            #591
+          </TextLink>
+          .
         </Paragraph>
       </Stack>
       <Stack variant='section' gap='sm'>

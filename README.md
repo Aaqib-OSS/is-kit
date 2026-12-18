@@ -432,6 +432,55 @@ So a guard that checks objects you build in code and the same objects after a
 JSON round trip needs `optionalKey(optional(guard))` for fields that may be
 `undefined`.
 
+#### Conditional schema fields
+
+When a schema field is conditionally defined using `optionalKey()` or a regular
+guard, is-kit infers the property as optional if any possible field definition
+allows it to be absent.
+
+```ts
+function makeGuard(mode: boolean) {
+  return struct({
+    tag: mode ? optionalKey(isString) : isString
+  });
+}
+```
+
+The inferred success type is:
+
+```ts
+{
+  readonly tag?: string;
+}
+```
+
+This conservative inference accounts for all possible schema configurations
+without incorrectly guaranteeing property presence.
+
+##### False-branch limitation
+
+The inferred type describes successful validation, but it does not necessarily
+describe the exact set of values accepted by a dynamically selected schema.
+
+```ts
+const guard = makeGuard(false);
+
+function example(value: { tag?: string } | number) {
+  if (!guard(value)) {
+    // TypeScript narrows value to number.
+    // However, value could still be {} at runtime.
+  }
+}
+
+example({});
+```
+
+Avoid relying on negative narrowing when the selected schema accepts only a
+subset of its inferred type.
+
+This limitation is part of the existing two-sided predicate contract and is
+tracked in [#591](https://github.com/necoz-oss/is-kit/issues/591).
+
 Use `struct(schema, { exact: true })` when extra own enumerable string keys
 should be rejected. Exact mode follows `Object.keys(...)` semantics, so symbol
 keys and non-enumerable properties are outside its key matching.
