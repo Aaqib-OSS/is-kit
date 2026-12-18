@@ -8,6 +8,214 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/) and [Sem
 
 ## [Unreleased]
 
+## [v1.18.1] - 2026-12-18
+
+This release focuses on making is-kit lighter in production, improving type safety, and clarifying the guarantees behind runtime validation 🚀
+
+### 🚀 Smaller Bundles, Less Unused Code
+
+One of is-kit's core goals is to let developers use only what they need.
+
+But during our integration with Schema Benchmarks, we discovered that some unused guard initializers were still included in consumer bundles.
+
+Even when you imported just one guard, bundlers could retain initialization code for other guards.
+
+We've improved that!
+
+```ts
+import { isString } from 'is-kit';
+
+globalThis.__sink = isString;
+```
+
+Here are the results from our esbuild benchmark:
+
+| Bundle size | v1.18.0 | v1.18.1 | Reduction |
+| --- | ---: | ---: | ---: |
+| Unminified | 5,760 B | 352 B | 93.9% |
+| Minified | 2,381 B | 103 B | 95.7% |
+| Minified + gzip | 1,034 B | 108 B | 89.6% |
+
+That's a **95.7% reduction** in the minified bundle for this example! 🎉
+
+We've added targeted purity annotations to safely eliminate unused guard initializers while preserving the initialization behavior of retained guards.
+
+No new runtime dependencies.
+No new configuration.
+Just better tree-shaking.
+
+We've also introduced reproducible benchmarks and regression tests using esbuild and Rolldown to help protect these improvements in future releases.
+
+These measurements are specific to the benchmark configuration and imported APIs. Actual bundle sizes will vary depending on your application.
+
+Special thanks to @EskiMojo14 for identifying the issue and sharing valuable insights during our Schema Benchmarks integration!
+
+https://github.com/necoz-oss/is-kit/pull/584
+
+### 🛡️ More Accurate `equalsKey()` Narrowing
+
+A guard should only promise what it actually validates.
+
+Previously, the generic predicate returned by `equalsKey()` could allow callers to introduce additional properties that had never been checked at runtime.
+
+The updated predicate narrows only the property it validates.
+
+```ts
+import { equalsKey } from 'is-kit';
+
+const isWinston = equalsKey('name', 'Winston');
+
+declare const input: unknown;
+
+if (isWinston(input)) {
+  input.name; // 'Winston'
+
+  // Unchecked properties are not assumed to exist.
+}
+```
+
+Properties already established in the input's type are still preserved through TypeScript's control-flow narrowing.
+
+The runtime behavior remains unchanged.
+
+**Compatibility note:** This correction may require changes in code that explicitly supplied generics to the returned predicate or depended on its previous callable type. It is an intentional type-safety correction and a strict SemVer compatibility exception for this patch release.
+
+Thanks to @hasan2733 for improving the reliability of our type narrowing!
+
+https://github.com/necoz-oss/is-kit/pull/574
+
+### 📚 Clearer Guarantees, Better Documentation
+
+Runtime validation is useful, but understanding what it does not guarantee is equally important.
+
+This release improves our documentation around several subtle JavaScript and TypeScript behaviors.
+
+#### Missing Keys vs. `undefined`
+
+The Quick Start now explains the difference between:
+
+- `optionalKey(isString)` — the key may be absent.
+- `optionalKey(optional(isString))` — the key may be absent or explicitly contain `undefined`.
+
+A small distinction that makes a big difference when validating form data and API payloads.
+
+Thanks to @tridev-tej!
+
+https://github.com/necoz-oss/is-kit/pull/585
+
+#### Choosing Between `or()` and `oneOf()`
+
+Both APIs express alternatives with the same runtime any-match behavior.
+
+The README now explains when each name may be more natural, while acknowledging their type-signature differences.
+
+Thanks to @Abdullah-5603!
+
+https://github.com/necoz-oss/is-kit/pull/583
+
+#### Understanding Object Validation
+
+We've clarified that `recordOf()` validates all own string-keyed properties, including non-enumerable properties.
+
+We've also documented that is-kit observes values during a validation call. It does not create an atomic snapshot, clone the input, or prevent subsequent changes.
+
+This distinction matters when working with mutable objects, getters, and Proxies.
+
+Thanks to @ardaemirokutan for improving our record validation documentation!
+
+https://github.com/necoz-oss/is-kit/pull/550
+https://github.com/necoz-oss/is-kit/pull/587
+
+#### Numeric Guards and Value Constraints
+
+We've expanded our guidance on false-branch narrowing for numeric guards and `isDate()`.
+
+For example, `isPositive()` rejecting a negative number does not mean that the value is no longer a number.
+
+When migrating to a Check, preserve the original runtime condition:
+
+```ts
+import {
+  and,
+  constraint,
+  isNumberPrimitive
+} from 'is-kit';
+
+const positive = and(
+  isNumberPrimitive,
+  constraint((n: number) => Number.isFinite(n) && n > 0)
+);
+```
+
+This accepts finite positive numbers without incorrectly excluding numbers in the false branch.
+
+Guards remain the foundation of is-kit, and Checks provide an opt-in alternative for value constraints.
+
+The remaining review of legacy predicate declarations is tracked separately in [#591](https://github.com/necoz-oss/is-kit/issues/591) for v2.
+
+https://github.com/necoz-oss/is-kit/pull/590
+
+### 🧪 Stronger Tests, More Reliable Validation
+
+Our community has also strengthened regression coverage for two important areas:
+
+- `oneOfValues()` preserves `Object.is` equality across both lookup strategies, including `NaN`, signed zero, symbol identity, mixed primitives, and empty collections.
+- `constraint()` preserves the identity of frozen callbacks without invoking or modifying them during construction.
+
+Thanks to @TRevanth29 and @tridev-tej for helping us protect these small but important guarantees!
+
+### 💚 Thank You, Contributors!
+
+A big thank you to everyone who contributed to this release!
+
+- **[@hasan2733](https://github.com/hasan2733)** — improved `equalsKey` type safety.
+- **[@ardaemirokutan](https://github.com/ardaemirokutan)** — clarified non-enumerable property validation.
+- **[@Abdullah-5603](https://github.com/Abdullah-5603)** — improved the explanation of `or` and `oneOf`.
+- **[@tridev-tej](https://github.com/tridev-tej)** — improved the Quick Start and strengthened frozen callback regression coverage.
+- **[@TRevanth29](https://github.com/TRevanth29)** — strengthened `oneOfValues` equality regression coverage.
+
+And a special thank you to [@EskiMojo14](https://github.com/EskiMojo14) for helping us discover the tree-shaking improvement!
+
+Every bug report, question, documentation improvement, and test helps is-kit become a little better.
+
+Happy Type Guarding! 😸💚
+
+### Fixed
+
+- prevent unchecked generic narrowing by @hasan2733 in [#574](https://github.com/necoz-oss/is-kit/pull/574)
+
+### Changed
+
+- improve tree-shaking of unused guard initializers by @nyaomaru in [#584](https://github.com/necoz-oss/is-kit/pull/584)
+  - Why: Targeted `@__PURE__` annotations so unused guard initializers drop from downstream esbuild / Rolldown bundles
+
+### Docs
+
+- 1.18.0 by @github-actions[bot] in [#576](https://github.com/necoz-oss/is-kit/pull/576)
+- clarify when to use or vs oneOf by @Abdullah-5603 in [#583](https://github.com/necoz-oss/is-kit/pull/583)
+- document non-enumerable property validation by @ardaemirokutan in [#550](https://github.com/necoz-oss/is-kit/pull/550)
+- clarify missing and undefined keys in the Quick Start by @tridev-tej in [#585](https://github.com/necoz-oss/is-kit/pull/585)
+- clarify single-pass observation for ordinary data by @nyaomaru in [#587](https://github.com/necoz-oss/is-kit/pull/587)
+- clarify false-branch limits for numeric guards by @nyaomaru in [#590](https://github.com/necoz-oss/is-kit/pull/590)
+
+### Test
+
+- cover oneOfValues equality by @TRevanth29 in [#586](https://github.com/necoz-oss/is-kit/pull/586)
+- cover frozen callbacks in constraint by @tridev-tej in [#588](https://github.com/necoz-oss/is-kit/pull/588)
+
+### Chore
+
+- Release: 1.18.1 by @github-actions[bot] in [#592](https://github.com/necoz-oss/is-kit/pull/592)
+
+### New Contributors
+
+* @Abdullah-5603 made their first contribution in https://github.com/necoz-oss/is-kit/pull/583
+* @ardaemirokutan made their first contribution in https://github.com/necoz-oss/is-kit/pull/550
+* @TRevanth29 made their first contribution in https://github.com/necoz-oss/is-kit/pull/586
+
+[v1.18.1]: https://github.com/necoz-oss/is-kit/compare/v1.18.0...v1.18.1
+**Full Changelog**: https://github.com/necoz-oss/is-kit/compare/v1.18.0...v1.18.1
+
 ## [v1.18.0] - 2026-12-14
 
 Type guards are great for answering a simple question
@@ -3429,7 +3637,7 @@ if (isGuestOrTrial(input)) {
 - Merge pull request #39 from nyaomaru/chore/update-CHANGELOG (#39)
 - update CHANGELOG (#39)
 
-[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.18.1...HEAD
 [v1.0.5]: https://github.com/necoz-oss/is-kit/compare/v1.0.4...v1.0.5
 
 ## [1.0.4] - 2025-10-25
