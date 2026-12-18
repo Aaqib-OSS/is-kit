@@ -28,7 +28,7 @@ const typescriptMajor = Number.parseInt(
   typescriptVersionSpec.split('.')[0],
   10
 );
-// WHY: TypeScript 7.0 ships a native type checker without the legacy
+// WHY: TypeScript 7 ships a native type checker without the legacy
 // JavaScript Compiler API. Its official compatibility package keeps API-based
 // tools on the TypeScript 6 surface while the TypeScript 7 checker runs.
 const compilerApiPackage =
@@ -144,7 +144,12 @@ try {
   );
   if (!filename) throw new Error('npm pack did not create a tarball');
 
-  for (const fixture of ['consumer.ts', 'check-unions.ts', 'tsconfig.json']) {
+  for (const fixture of [
+    'consumer.ts',
+    'check-unions.ts',
+    'public-contracts.ts',
+    'tsconfig.json'
+  ]) {
     copyFileSync(
       join(fixtureDirectory, fixture),
       join(consumerDirectory, fixture)

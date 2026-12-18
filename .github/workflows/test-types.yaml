@@ -33,6 +33,7 @@ jobs:
           - '5.9'
           - '6.0'
           - '7.0'
+          - '7.1'
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

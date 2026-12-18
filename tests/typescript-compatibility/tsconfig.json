@@ -9,5 +9,5 @@
     "target": "ES2022",
     "types": []
   },
-  "files": ["consumer.ts", "check-unions.ts"]
+  "files": ["consumer.ts", "check-unions.ts", "public-contracts.ts"]
 }
