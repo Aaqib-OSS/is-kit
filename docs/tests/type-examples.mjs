@@ -63,41 +63,22 @@ const extractGuideExamples = (relativePath) =>
     (declaration) => [declaration.name.text, declaration.initializer.text]
   );
 
+const guideExamples = extractGuideExamples(standardSchemaGuide);
+assert.ok(
+  guideExamples.length > 0,
+  `No Standard Schema guide examples found in ${standardSchemaGuide}`
+);
 const examples = [
   ...selectedSources.flatMap(([path, names]) =>
     extractNamedExamples(path, names)
   ),
-  ...extractGuideExamples(standardSchemaGuide)
+  ...guideExamples
 ];
 
-// WHY: Keep extracted examples under docs/ so zod and valibot resolve from the
-// docs package instead of an unrelated temporary directory.
-const temporaryRoot = join(docsRoot, '.tmp');
-mkdirSync(temporaryRoot, { recursive: true });
-const temporaryDirectory = mkdtempSync(join(temporaryRoot, 'doc-example-'));
-const examplePaths = examples.map(([name, example]) => {
-  const path = join(temporaryDirectory, `${name}.ts`);
-  writeFileSync(path, example);
-  return path;
-});
-const temporaryConfigPath = join(temporaryDirectory, 'tsconfig.json');
-
-writeFileSync(
-  temporaryConfigPath,
-  JSON.stringify(
-    {
-      extends: configPath,
-      compilerOptions: { noEmit: true },
-      files: [...examplePaths, negativesPath],
-      include: []
-    },
-    null,
-    2
-  )
-);
+let temporaryDirectory;
 
 const runPublishedExamples = () => {
-  for (const [name, example] of extractGuideExamples(standardSchemaGuide)) {
+  for (const [name, example] of guideExamples) {
     const path = join(temporaryDirectory, `run-${name}.mts`);
     writeFileSync(path, example);
     execFileSync(process.execPath, [path], {
@@ -182,20 +163,47 @@ const assertUnhandledPromiseRejection = async () => {
   process.on('unhandledRejection', onUnhandled);
   const pending = rejecting['~standard'].validate('x');
   try {
-    assert.equal(pending instanceof Promise, true);
-    throw new TypeError('Detected a Promise');
-  } catch (error) {
-    assert.equal(error instanceof TypeError, true);
+    try {
+      assert.equal(pending instanceof Promise, true);
+      throw new TypeError('Detected a Promise');
+    } catch (error) {
+      assert.equal(error instanceof TypeError, true);
+    }
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+    await pending.catch(() => undefined);
+    assert.equal(unhandled, true);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
   }
-  await new Promise((resolve) => {
-    setImmediate(resolve);
-  });
-  process.off('unhandledRejection', onUnhandled);
-  await pending.catch(() => undefined);
-  assert.equal(unhandled, true);
 };
 
 try {
+  // WHY: Keep extracted examples under docs/ so zod and valibot resolve from the
+  // docs package instead of an unrelated temporary directory.
+  const temporaryRoot = join(docsRoot, '.tmp');
+  mkdirSync(temporaryRoot, { recursive: true });
+  temporaryDirectory = mkdtempSync(join(temporaryRoot, 'doc-example-'));
+  const examplePaths = examples.map(([name, example]) => {
+    const path = join(temporaryDirectory, `${name}.ts`);
+    writeFileSync(path, example);
+    return path;
+  });
+  const temporaryConfigPath = join(temporaryDirectory, 'tsconfig.json');
+  writeFileSync(
+    temporaryConfigPath,
+    JSON.stringify(
+      {
+        extends: configPath,
+        compilerOptions: { noEmit: true },
+        files: [...examplePaths, negativesPath],
+        include: []
+      },
+      null,
+      2
+    )
+  );
   execFileSync(
     process.execPath,
     [compilerPath, '--project', temporaryConfigPath],
@@ -214,5 +222,7 @@ try {
     );
   }
 } finally {
-  rmSync(temporaryDirectory, { recursive: true, force: true });
+  if (temporaryDirectory !== undefined) {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
 }
