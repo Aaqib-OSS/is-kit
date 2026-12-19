@@ -36,6 +36,17 @@ data transformations, or a schema-first workflow.
 - Use `isNotNil(value)` for the inverse check or to remove nullish array values
   while preserving `Array.prototype.filter` narrowing.
 - Use `optionalKey(guard)` for optional object keys inside `struct`.
+- Forward the actual `and`, `safeParse`, and `safeParseWith` exports. Do not
+  independently implement their complete overloaded callable types. For custom
+  adapters, mocks, or dependency-injection ports, define an application-owned
+  interface for the capabilities you use. Guard-only substitutes for `and` and
+  `safeParseWith` may be unassignable to the expanded callables, and an
+  independently supplied `safeParse` implementation can still violate Check
+  success evidence. is-kit's own parser returns the original accepted value.
+  This guidance does not resolve that remaining limitation.
+- Keep Check evidence on the original validating callable. Decorating that
+  callable is supported. Copying Check evidence onto a different function is
+  unsupported and is a separate limitation from callable substitution.
 
 ## Preferred Examples
 

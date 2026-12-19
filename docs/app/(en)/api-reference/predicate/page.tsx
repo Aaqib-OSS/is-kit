@@ -153,8 +153,8 @@ export default function PredicatePage() {
         <Paragraph>
           The compatibility policy prioritizes direct calls, composition,
           re-exports, and forwarding the actual exported functions. For custom
-          adapters, mocks, or dependency injection, define a local interface for
-          the capabilities your application uses. Avoid independently
+          adapters, mocks, or dependency injection, define an application-owned
+          interface for the capabilities you use. Avoid independently
           implementing substitutes for the full exported callable types.
         </Paragraph>
         <Paragraph>
@@ -165,7 +165,9 @@ export default function PredicatePage() {
           implementation whose successful result contains a string where the
           Check overload promises a number. is-kit&apos;s own parser returns the
           original value on success. The callable compatibility break remains an
-          acknowledged strict SemVer exception for v1.18.0. See the{' '}
+          acknowledged strict SemVer exception for v1.18.0. Documenting these
+          limits does not resolve the remaining substitution soundness gap. See
+          the{' '}
           <TextLink href='https://github.com/necoz-oss/is-kit/issues/562#issuecomment-7674238400'>
             maintainer decision in #562
           </TextLink>
