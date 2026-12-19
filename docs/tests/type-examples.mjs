@@ -10,46 +10,54 @@ const docsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repositoryRoot = resolve(docsRoot, '..');
 const require = createRequire(import.meta.url);
 const ts = require(resolve(repositoryRoot, 'node_modules/typescript'));
-const guidePath = resolve(
-  docsRoot,
-  'app/(en)/guides/filter-null-and-undefined/page.tsx'
-);
 const configPath = resolve(docsRoot, 'tsconfig.json');
-const compilerPath = resolve(repositoryRoot, 'node_modules/typescript/bin/tsc');
-const guide = ts.createSourceFile(
-  guidePath,
-  readFileSync(guidePath, 'utf8'),
-  ts.ScriptTarget.Latest,
-  true,
-  ts.ScriptKind.TSX
-);
-
-let example;
-for (const statement of guide.statements) {
-  if (!ts.isVariableStatement(statement)) continue;
-  const declaration = statement.declarationList.declarations.find(
-    (item) => ts.isIdentifier(item.name) && item.name.text === 'quickAnswer'
+const compilerPath =
+  process.argv[2] ?? resolve(repositoryRoot, 'node_modules/typescript/bin/tsc');
+const sources = [
+  ['app/(en)/guides/filter-null-and-undefined/page.tsx', ['quickAnswer']],
+  [
+    'app/(en)/api-reference/logic/page.tsx',
+    ['troubleshootingInput', 'troubleshootingOrder', 'troubleshootingCheck']
+  ]
+];
+const examples = [];
+for (const [path, names] of sources) {
+  const sourcePath = resolve(docsRoot, path);
+  const source = ts.createSourceFile(
+    sourcePath,
+    readFileSync(sourcePath, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX
   );
-  if (declaration && ts.isNoSubstitutionTemplateLiteral(declaration.initializer)) {
-    example = declaration.initializer.text;
-    break;
+  for (const name of names) {
+    const declaration = source.statements
+      .filter(ts.isVariableStatement)
+      .flatMap((statement) => [...statement.declarationList.declarations])
+      .find((item) => ts.isIdentifier(item.name) && item.name.text === name);
+    assert.ok(
+      declaration &&
+        ts.isNoSubstitutionTemplateLiteral(declaration.initializer),
+      `Could not find example ${name} in ${path}`
+    );
+    examples.push([name, declaration.initializer.text]);
   }
 }
-
-assert.ok(example, 'Could not find the quickAnswer example in the guide');
-
 const temporaryDirectory = mkdtempSync(join(tmpdir(), 'is-kit-doc-example-'));
-const examplePath = join(temporaryDirectory, 'example.ts');
+const examplePaths = examples.map(([name, example]) => {
+  const path = join(temporaryDirectory, `${name}.ts`);
+  writeFileSync(path, example);
+  return path;
+});
 const temporaryConfigPath = join(temporaryDirectory, 'tsconfig.json');
 
-writeFileSync(examplePath, example);
 writeFileSync(
   temporaryConfigPath,
   JSON.stringify(
     {
       extends: configPath,
       compilerOptions: { noEmit: true },
-      files: [examplePath],
+      files: examplePaths,
       include: []
     },
     null,
@@ -63,7 +71,7 @@ try {
     [compilerPath, '--project', temporaryConfigPath],
     { cwd: repositoryRoot, stdio: 'inherit' }
   );
-  console.log('The nullish-filtering guide example type-checks.');
+  console.log('The documentation examples type-check.');
 } finally {
   rmSync(temporaryDirectory, { recursive: true, force: true });
 }

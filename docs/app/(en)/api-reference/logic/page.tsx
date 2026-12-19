@@ -3,6 +3,7 @@ import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
 import { Stack } from '@/components/ui/stack';
+import { TextLink } from '@/components/ui/text-link';
 import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.logic);
@@ -92,6 +93,32 @@ or(throwing, isString)('value'); // throws Error('guard failed')
 // or() with no predicates rejects every value.
 or()('value'); // false`;
 
+const troubleshootingInput = `import { and, isNumberPrimitive, isString } from 'is-kit';
+
+const isOne = (value: number): value is 1 => value === 1;
+// @ts-expect-error A number refinement cannot accept the string output.
+and(isString, isOne);
+const numberOne = and(isNumberPrimitive, isOne);
+const stringOne = and(isString, (value: string): value is '1' => value === '1');`;
+
+const troubleshootingOrder = `import { and, andAll, isString, type Guard } from 'is-kit';
+
+const isStatus = (value: string): value is 'a' | 'b' => value === 'a' || value === 'b';
+const isA = (value: 'a' | 'b'): value is 'a' => value === 'a';
+// @ts-expect-error isA cannot accept every string.
+andAll(isString, isA, isStatus);
+const ordered = andAll(isString, isStatus, isA);
+const status: Guard<'a' | 'b'> = and(isString, isStatus);
+const explicit = andAll(status, isA);`;
+
+const troubleshootingCheck = `import { and, constraint, isNumberPrimitive, safeParse, type Check, type Guard } from 'is-kit';
+
+// @ts-expect-error A Check is not a two-sided Guard.
+const positiveGuard: Guard<number> = and(isNumberPrimitive, constraint((n: number) => n > 0));
+const positive: Check<unknown, number> = and(isNumberPrimitive, constraint((n: number) => n > 0));
+const result = safeParse(positive, 3);
+if (result.valid) result.value.toFixed();`;
+
 export default function LogicPage() {
   return (
     <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.logic}>
@@ -102,7 +129,9 @@ export default function LogicPage() {
             <code>and</code> evaluates its precondition first and runs the
             condition only when the precondition passes. Either operand can be a
             Guard, Refinement, or Check. If either operand is a Check, the
-            result is a Check.
+            result is a Check. See{' '}
+            <TextLink href='#composition-errors'>composition errors</TextLink>{' '}
+            for help with TypeScript diagnostics.
           </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
@@ -113,6 +142,42 @@ export default function LogicPage() {
           all alternatives. Both possible limits in the example accept numbers,
           so either can check the first stage&apos;s successful value.
         </Paragraph>
+      </Stack>
+      <Stack variant='section' gap='md' id='composition-errors'>
+        <Heading variant='h2'>Troubleshooting composition errors</Heading>
+        <Paragraph>
+          When an overload fails, look for the first relevant input/output
+          incompatibility: each stage must accept every value the previous stage
+          can pass. Diagnostics vary by TypeScript version; the last overload
+          alone may not explain the cause. Lines marked{' '}
+          <code>@ts-expect-error</code> are intentionally invalid. Remove the
+          directive to see the diagnostic.
+        </Paragraph>
+        <Paragraph>
+          A number refinement cannot follow a string guard. Choose a number
+          precondition, or use a typed callback that honestly refines strings. A
+          representative diagnostic says{' '}
+          <code>No overload matches this call</code> and points to incompatible
+          string and number parameters.
+        </Paragraph>
+        <CodeBlock code={troubleshootingInput} language='ts' />
+        <Paragraph>
+          Put the refinement establishing a narrower status before the one that
+          requires it. An explicitly typed intermediate Guard can make each
+          stage clear. A representative overload diagnostic points out that a
+          string cannot be passed to a refinement expecting the status union.
+        </Paragraph>
+        <CodeBlock code={troubleshootingOrder} language='ts' />
+        <Paragraph>
+          A positivity constraint rejects some numbers, so its result is a
+          Check, not a two-sided Guard. Keep the inferred Check or annotate it,
+          and use <code>safeParse</code> to obtain evidence on success. Use the
+          number guard alone when only number narrowing is needed. An
+          illustrative diagnostic says <code>Check&lt;unknown, number&gt;</code>{' '}
+          is not assignable to <code>Guard&lt;number&gt;</code> because its
+          signature must be a type predicate.
+        </Paragraph>
+        <CodeBlock code={troubleshootingCheck} language='ts' />
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
