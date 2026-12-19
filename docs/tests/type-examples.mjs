@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +23,31 @@ const sources = [
   [
     'app/(en)/api-reference/logic/page.tsx',
     ['troubleshootingInput', 'troubleshootingOrder', 'troubleshootingCheck']
+  ],
+  [
+    'app/(en)/guides/use-standard-schema-validators/page.tsx',
+    [
+      'outputFirstZod',
+      'outputFirstValibot',
+      'asyncZod',
+      'asyncValibot',
+      'coercedZod',
+      'transformedValibot',
+      'failureExample',
+      'furtherNarrow',
+      'coercionCounterexample',
+      'transformCounterexample',
+      'subsetCounterexample',
+      'mutationCounterexample',
+      'asyncPromiseCounterexample',
+      'conditionalAcceptance',
+      'acceptanceOnly',
+      'discardedTransform',
+      'filterBoolean',
+      'filterGuard',
+      'filterCheck',
+      'parseCheck'
+    ]
   ]
 ];
 const examples = [];
@@ -43,7 +73,11 @@ for (const [path, names] of sources) {
     examples.push([name, declaration.initializer.text]);
   }
 }
-const temporaryDirectory = mkdtempSync(join(tmpdir(), 'is-kit-doc-example-'));
+// WHY: Keep extracted examples under docs/ so zod and valibot resolve from the
+// docs package instead of an unrelated temporary directory.
+const temporaryRoot = join(docsRoot, '.tmp');
+mkdirSync(temporaryRoot, { recursive: true });
+const temporaryDirectory = mkdtempSync(join(temporaryRoot, 'doc-example-'));
 const examplePaths = examples.map(([name, example]) => {
   const path = join(temporaryDirectory, `${name}.ts`);
   writeFileSync(path, example);
