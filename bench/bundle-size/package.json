@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "measure": "node measure-bundle-size.mjs"
+    "measure": "node measure-bundle-size.mjs",
+    "measure:versions": "node measure-versions.mjs"
   },
   "keywords": [],
   "author": "",

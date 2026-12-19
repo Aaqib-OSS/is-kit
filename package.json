@@ -23,6 +23,7 @@
     "test:package:vlt": "node tests/vlt-package-smoke.mjs",
     "test:treeshake": "node tests/tree-shaking.mjs",
     "bench:treeshake": "node bench/tree-shaking/measure.mjs",
+    "bench:bundle-versions": "node bench/bundle-size/measure-versions.mjs",
     "bench:core": "node bench/core-workloads.mjs",
     "bench:array-traversal": "node bench/array-traversal.mjs",
     "lint": "oxlint .",
