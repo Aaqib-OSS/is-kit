@@ -126,4 +126,32 @@ describe('tupleOf', () => {
     expect(numberGuard).toHaveBeenCalledWith('not a number');
     expect(booleanGuard).not.toHaveBeenCalled();
   });
+
+  it.each([new Error('validation failed'), { code: 'E_VALIDATION' }])(
+    'propagates the value thrown by an element guard: %p',
+    (expected) => {
+      const stringGuard = jest.fn(isString);
+      const numberGuard = jest.fn((_value: unknown): _value is number => {
+        throw expected;
+      });
+      const booleanGuard = jest.fn(isBoolean);
+      let thrown: unknown;
+
+      try {
+        tupleOf(stringGuard, numberGuard, booleanGuard)(['hello', 42, true]);
+      } catch (error: unknown) {
+        thrown = error;
+      }
+
+      expect(thrown).toBe(expected);
+      expect(stringGuard).toHaveBeenCalledTimes(1);
+      expect(stringGuard).toHaveBeenCalledWith('hello');
+      expect(numberGuard).toHaveBeenCalledTimes(1);
+      expect(numberGuard).toHaveBeenCalledWith(42);
+      expect(stringGuard.mock.invocationCallOrder[0]).toBeLessThan(
+        numberGuard.mock.invocationCallOrder[0]
+      );
+      expect(booleanGuard).not.toHaveBeenCalled();
+    }
+  );
 });
