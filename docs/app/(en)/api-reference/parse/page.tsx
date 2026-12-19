@@ -3,6 +3,7 @@ import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
 import { Stack } from '@/components/ui/stack';
+import { TextLink } from '@/components/ui/text-link';
 import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.parse);
@@ -97,6 +98,26 @@ export default function ParsePage() {
             <code>A</code>. When <code>result.valid</code> is true,{' '}
             <code>result.value</code> has type <code>B</code>. The value is the
             original input, without transformation or coercion.
+          </Paragraph>
+          <Paragraph>
+            Forward the actual <code>safeParse</code> and{' '}
+            <code>safeParseWith</code> exports. Independently implementing their
+            complete overloaded callable types is unsupported. For custom
+            adapters, mocks, or dependency injection, define an
+            application-owned interface for the operations you use. Guard-only
+            substitutes for <code>safeParseWith</code> may be unassignable to
+            the expanded callable type. TypeScript can still accept an
+            independently supplied <code>safeParse</code> implementation whose
+            successful Check result does not match the promised type.
+            is-kit&apos;s own parser returns the original accepted value. This
+            guidance does not resolve that remaining substitution limitation.
+            See{' '}
+            <TextLink
+              href={`${API_REFERENCE_PATHS.predicate}#callable-compatibility`}
+            >
+              callable compatibility
+            </TextLink>
+            .
           </Paragraph>
         </Stack>
         <CodeBlock code={checkSample} language='ts' />

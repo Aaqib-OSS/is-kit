@@ -148,6 +148,7 @@ try {
     'consumer.ts',
     'check-unions.ts',
     'public-contracts.ts',
+    'legacy-callable.ts',
     'tsconfig.json'
   ]) {
     copyFileSync(
