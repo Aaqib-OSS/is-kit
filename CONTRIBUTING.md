@@ -31,7 +31,6 @@ For selected documentation examples, build the package first, then run the examp
 ```sh
 pnpm build
 pnpm -C docs test:examples
-pnpm -C docs test:standard-schema
 ```
 
 Before opening a pull request, run the full local CI set:

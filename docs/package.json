@@ -9,7 +9,6 @@
     "start": "next start",
     "lint": "pnpm --workspace-root exec oxlint docs",
     "test:examples": "node tests/type-examples.mjs",
-    "test:standard-schema": "node tests/reverse-standard-schema.mjs",
     "shadcn:init": "pnpm dlx shadcn@latest init",
     "shadcn:add": "pnpm dlx shadcn@latest add",
     "shadcn:list": "pnpm dlx shadcn@latest list"

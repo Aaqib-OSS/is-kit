@@ -18,61 +18,58 @@ const ts = require(resolve(repositoryRoot, 'node_modules/typescript'));
 const configPath = resolve(docsRoot, 'tsconfig.json');
 const compilerPath =
   process.argv[2] ?? resolve(repositoryRoot, 'node_modules/typescript/bin/tsc');
-const sources = [
+const selectedSources = [
   ['app/(en)/guides/filter-null-and-undefined/page.tsx', ['quickAnswer']],
   [
     'app/(en)/api-reference/logic/page.tsx',
     ['troubleshootingInput', 'troubleshootingOrder', 'troubleshootingCheck']
-  ],
-  [
-    'app/(en)/guides/use-standard-schema-validators/page.tsx',
-    [
-      'outputFirstZod',
-      'outputFirstValibot',
-      'asyncZod',
-      'asyncValibot',
-      'coercedZod',
-      'transformedValibot',
-      'failureExample',
-      'furtherNarrow',
-      'coercionCounterexample',
-      'transformCounterexample',
-      'subsetCounterexample',
-      'mutationCounterexample',
-      'asyncPromiseCounterexample',
-      'conditionalAcceptance',
-      'acceptanceOnly',
-      'discardedTransform',
-      'filterBoolean',
-      'filterGuard',
-      'filterCheck',
-      'parseCheck'
-    ]
   ]
 ];
-const examples = [];
-for (const [path, names] of sources) {
-  const sourcePath = resolve(docsRoot, path);
-  const source = ts.createSourceFile(
-    sourcePath,
-    readFileSync(sourcePath, 'utf8'),
+const standardSchemaGuide =
+  'app/(en)/guides/use-standard-schema-validators/page.tsx';
+const negativesPath = resolve(docsRoot, 'tests/standard-schema-negatives.ts');
+
+const parseSource = (path) =>
+  ts.createSourceFile(
+    path,
+    readFileSync(path, 'utf8'),
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX
   );
-  for (const name of names) {
-    const declaration = source.statements
-      .filter(ts.isVariableStatement)
-      .flatMap((statement) => [...statement.declarationList.declarations])
-      .find((item) => ts.isIdentifier(item.name) && item.name.text === name);
-    assert.ok(
-      declaration &&
-        ts.isNoSubstitutionTemplateLiteral(declaration.initializer),
-      `Could not find example ${name} in ${path}`
+
+const templateDeclarations = (source) =>
+  source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .filter(
+      (item) =>
+        ts.isIdentifier(item.name) &&
+        ts.isNoSubstitutionTemplateLiteral(item.initializer)
     );
-    examples.push([name, declaration.initializer.text]);
-  }
-}
+
+const extractNamedExamples = (relativePath, names) => {
+  const sourcePath = resolve(docsRoot, relativePath);
+  const declarations = templateDeclarations(parseSource(sourcePath));
+  return names.map((name) => {
+    const declaration = declarations.find((item) => item.name.text === name);
+    assert.ok(declaration, `Could not find example ${name} in ${relativePath}`);
+    return [name, declaration.initializer.text];
+  });
+};
+
+const extractGuideExamples = (relativePath) =>
+  templateDeclarations(parseSource(resolve(docsRoot, relativePath))).map(
+    (declaration) => [declaration.name.text, declaration.initializer.text]
+  );
+
+const examples = [
+  ...selectedSources.flatMap(([path, names]) =>
+    extractNamedExamples(path, names)
+  ),
+  ...extractGuideExamples(standardSchemaGuide)
+];
+
 // WHY: Keep extracted examples under docs/ so zod and valibot resolve from the
 // docs package instead of an unrelated temporary directory.
 const temporaryRoot = join(docsRoot, '.tmp');
@@ -91,13 +88,112 @@ writeFileSync(
     {
       extends: configPath,
       compilerOptions: { noEmit: true },
-      files: examplePaths,
+      files: [...examplePaths, negativesPath],
       include: []
     },
     null,
     2
   )
 );
+
+const runPublishedExamples = () => {
+  for (const [name, example] of extractGuideExamples(standardSchemaGuide)) {
+    const path = join(temporaryDirectory, `run-${name}.mts`);
+    writeFileSync(path, example);
+    execFileSync(process.execPath, [path], {
+      cwd: docsRoot,
+      stdio: 'inherit'
+    });
+  }
+};
+
+const assertInteropGuarantees = async () => {
+  const [z, kit] = await Promise.all([import('zod'), import('is-kit')]);
+  const { and, constraint, isNumberPrimitive, isString, safeParse } = kit;
+  const coercedInput = '42';
+  const coerced = await z.coerce.number()['~standard'].validate(coercedInput);
+  assert.equal(coerced.issues, undefined);
+  assert.equal(coerced.value, 42);
+  assert.equal(typeof coercedInput, 'string');
+  assert.equal(isNumberPrimitive(coerced.value), true);
+
+  const subset = await z.number().positive()['~standard'].validate(-1);
+  assert.notEqual(subset.issues, undefined);
+  assert.equal(typeof -1, 'number');
+
+  const mutating = z.unknown().transform((value) => {
+    if (typeof value === 'object' && value !== null) {
+      Object.assign(value, { mutated: true });
+    }
+    return value;
+  });
+  const mutatedInput = { name: 'Ada' };
+  const mutated = await mutating['~standard'].validate(mutatedInput);
+  assert.equal(mutated.value, mutatedInput);
+  assert.deepEqual(mutatedInput, { name: 'Ada', mutated: true });
+
+  const pending = z
+    .string()
+    .refine(async (value) => value.length > 0)
+    ['~standard'].validate('hi');
+  assert.equal(pending instanceof Promise, true);
+  assert.equal(pending.issues, undefined);
+  const asyncResult = await pending;
+  assert.equal(asyncResult.issues, undefined);
+
+  const nonemptySchema = z.string().min(1);
+  const isNonempty = and(
+    isString,
+    constraint((value) => {
+      const result = nonemptySchema['~standard'].validate(value);
+      if (result instanceof Promise) {
+        return false;
+      }
+      return result.issues === undefined;
+    })
+  );
+  assert.deepEqual(safeParse(isNonempty, 'Ada'), { valid: true, value: 'Ada' });
+
+  const acceptsCoercedNumber = constraint((value) => {
+    const result = z.coerce.number()['~standard'].validate(value);
+    if (result instanceof Promise) {
+      return false;
+    }
+    return result.issues === undefined;
+  });
+  assert.deepEqual(safeParse(acceptsCoercedNumber, '42'), {
+    valid: true,
+    value: '42'
+  });
+};
+
+const assertUnhandledPromiseRejection = async () => {
+  const rejecting = {
+    '~standard': {
+      version: 1,
+      vendor: 'custom',
+      validate: () => Promise.reject(new Error('async reject'))
+    }
+  };
+  let unhandled = false;
+  const onUnhandled = () => {
+    unhandled = true;
+  };
+  process.on('unhandledRejection', onUnhandled);
+  const pending = rejecting['~standard'].validate('x');
+  try {
+    assert.equal(pending instanceof Promise, true);
+    throw new TypeError('Detected a Promise');
+  } catch (error) {
+    assert.equal(error instanceof TypeError, true);
+  }
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  process.off('unhandledRejection', onUnhandled);
+  await pending.catch(() => undefined);
+  assert.equal(unhandled, true);
+};
 
 try {
   execFileSync(
@@ -106,6 +202,17 @@ try {
     { cwd: repositoryRoot, stdio: 'inherit' }
   );
   console.log('The documentation examples type-check.');
+  // WHY: Packed TypeScript compatibility passes a custom compiler and only
+  // needs the type-check. Runtime interoperability checks stay on the default
+  // documentation verification entry point.
+  if (process.argv[2] === undefined) {
+    runPublishedExamples();
+    await assertInteropGuarantees();
+    await assertUnhandledPromiseRejection();
+    console.log(
+      'Standard Schema documentation examples behaved as documented.'
+    );
+  }
 } finally {
   rmSync(temporaryDirectory, { recursive: true, force: true });
 }
