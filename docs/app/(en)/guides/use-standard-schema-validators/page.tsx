@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import { CodeBlock } from '@/components/code/code-block';
 import {
   GuideArticle,
@@ -234,6 +236,17 @@ export default function StandardSchemaValidatorsGuidePage() {
     <GuideArticle>
       <GuideHeader
         breadcrumbLabel='Standard Schema validators'
+        media={
+          <Image
+            src='/is-kit-standard-schema.gif'
+            alt='Pixel-art characters walking a red carpet under a Standard Schema sign'
+            width={1000}
+            height={420}
+            sizes='(max-width: 896px) calc(100vw - 2rem), 864px'
+            preload
+            className='my-4 h-auto w-full rounded-xl border'
+          />
+        }
         title='Use Standard Schema validators with is-kit'
         description='Await Zod or Valibot validation, work with the returned output, and keep is-kit Guards focused on original-input evidence.'
       />

@@ -82,7 +82,10 @@ const GUIDE_METADATA = {
   [GUIDE_PATHS.standardSchemaValidators]: {
     title: 'Use Standard Schema Validators with is-kit | is-kit',
     description:
-      'Await Zod or Valibot Standard Schema validation, work with the returned output, and keep is-kit Guards focused on original-input evidence.'
+      'Await Zod or Valibot Standard Schema validation, work with the returned output, and keep is-kit Guards focused on original-input evidence.',
+    image: '/is-kit-standard-schema.gif',
+    imageAlt:
+      'Pixel-art characters walking a red carpet under a Standard Schema sign'
   }
 } as const satisfies Record<GuidePath, GuideMetadataCopy>;
 
