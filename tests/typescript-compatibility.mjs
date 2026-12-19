@@ -182,6 +182,10 @@ try {
     'bin',
     'tsc'
   );
+  run(process.execPath, [
+    join(repositoryRoot, 'docs/tests/type-examples.mjs'),
+    compiler
+  ]);
   for (const exactOptionalPropertyTypes of ['true', 'false']) {
     for (const project of projects) {
       run(process.execPath, [
