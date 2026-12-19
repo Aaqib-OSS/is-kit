@@ -57,12 +57,39 @@ node bench/bundle-size/measure-versions.mjs \
   --repeat 2
 ```
 
-Optional flags: `--json`, `--write` / `--write-to <path>`, `--dump-dir <path>`.
+Run `node bench/bundle-size/measure-versions.mjs --help` for the current flags.
+Supported options are `--package <x.y.z>`, `--tarball <path>`, `--repeat <n>`,
+`--json`, `--write`, `--write-to <path>`, and `--dump-dir <path>`. Unknown
+options, missing values, invalid versions or repeat counts, unexpected
+positional arguments, and `--write` combined with `--write-to` are rejected.
+
+`--package` and `--tarball` may be repeated and mixed. Inputs are measured in
+the order they appear on the command line. Every selected input is measured.
+The printed comparison uses the first and last measured packages, so
+intermediate versions stay visible in the per-package tables. Duplicate
+versions, duplicate tarball paths, and colliding tarball basenames are
+rejected because they would produce ambiguous package identifiers.
+
+If a `--tarball` is supplied, the harness treats it as a user-provided local
+artifact even when the filename matches a published release. A recorded
+SHA-256 digest identifies the bytes that were measured. It does not
+independently authenticate that a local tarball is the published registry
+artifact.
+
 Generated `results.json` and dumped bundles are gitignored. Re-run the harness
-when you need numbers; do not commit snapshots.
+when you need numbers; do not commit snapshots. The JSON report records the
+effective reproduction command, selected inputs, installed package name and
+version, tarball digests, repeat count, and the bundler versions actually
+loaded.
 
 `--repeat 2` rebuilds every fixture twice and fails if minified or gzip sizes
 differ.
+
+The harness entry point is `measure-versions.mjs`. CLI parsing lives in
+`versions/cli.mjs`, package acquisition and temporary consumers in
+`versions/packages.mjs`, bundler configuration in `versions/bundlers.mjs`,
+measurement and comparison in `versions/measure.mjs`, and report output in
+`versions/report.mjs`.
 
 ## Methodology
 

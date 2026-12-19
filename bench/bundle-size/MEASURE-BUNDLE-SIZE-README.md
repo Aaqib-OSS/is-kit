@@ -96,10 +96,9 @@ nested allow-list and fails with `ERR_PNPM_IGNORED_BUILDS` under pnpm 11.
 
 `--dir` makes pnpm act as if you were inside that folder.
 
-If `--frozen-lockfile` fails, it's usually one of two things: the lockfile isn't
-committed, or package.json was edited after the lockfile was generated. This can
-be fixed by running `pnpm install --frozen-lockfile` in the subfolder once and
-committing the updated pnpm-lock.yaml.
+If `--frozen-lockfile` fails, the lockfile is missing or no longer matches
+`package.json`. A stale lockfile cannot be regenerated with `--frozen-lockfile`.
+Run `pnpm install` in the subfolder, then commit the updated `pnpm-lock.yaml`.
 
 Fixtures live in `bundle-size/fixtures/`. Each writes its result to
 `globalThis.__sink` so dead-code elimination cannot remove the example.
