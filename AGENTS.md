@@ -99,7 +99,7 @@ CI runs lint, build, unit tests, and type tests on PRs against `main`.
         precondition(x) && condition(x);
     ```
   - Rationale: preserves inference from the second predicate without `as unknown as`.
-- For collections of guards, convert to boolean predicates for iteration (`or`, etc.) via internal helpers (e.g., `toBooleanPredicates`).
+- For collections of guards, iterate the predicates directly (`or` uses `refinements.some`); `toBooleanPredicates` is only for callers that need boolean-only predicates.
 - Keep combinators total and side‑effect free; prefer linear scans for small literal sets (`oneOfValues`) and `Set` lookups for larger ones.
 
 ## Documentation & Comments
