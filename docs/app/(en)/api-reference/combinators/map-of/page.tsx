@@ -39,6 +39,26 @@ const isScoreMap = mapOf(isString, isNumber);
 isScoreMap(new Map([['math', 98], ['english', 91]])); // true
 isScoreMap(new Map([['math', '98']])); // false`;
 
+const sampleOverriddenIterator = `import { mapOf, isString, isNumber } from 'is-kit';
+
+// Overriding instance iteration methods does not bypass validation.
+const spoofed = new Map<unknown, unknown>([
+  ['math', 98],
+  ['bad', 'not-a-number'],
+]);
+Object.defineProperty(spoofed, Symbol.iterator, {
+  value: function* () {
+    yield ['math', 98];
+  },
+});
+Object.defineProperty(spoofed, 'entries', {
+  value: function* () {
+    yield ['math', 98];
+  },
+});
+
+mapOf(isString, isNumber)(spoofed); // false — intrinsic entries are still checked`;
+
 export default function MapOfPage() {
   return (
     <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.mapOf}>
@@ -63,6 +83,21 @@ export default function MapOfPage() {
           </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Overridden instance iterators</Heading>
+          <Paragraph>
+            <code>mapOf</code> iterates entries using intrinsic{' '}
+            <code>Map</code> iteration rather than instance-overridden iteration
+            methods such as <code>Symbol.iterator</code> or{' '}
+            <code>entries</code>. Overriding those methods on a <code>Map</code>{' '}
+            instance does not hide invalid entries from validation. Note that
+            this describes instance-level overrides and does not protect against
+            modifications to global built-ins or prototypes.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={sampleOverriddenIterator} language='ts' />
       </Stack>
     </ApiReferenceLayout>
   );
