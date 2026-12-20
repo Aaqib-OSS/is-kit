@@ -106,7 +106,6 @@ export async function HomePage({ locale }: { locale: Locale }) {
           }
         ]}
         variant='tabs'
-        autoAdvanceMs={0}
       />
 
       <APIReferencePreview

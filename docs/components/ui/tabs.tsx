@@ -203,38 +203,6 @@ const getActiveDescriptor = (
 };
 
 /**
- * Determines whether auto-advancing should be enabled.
- * @param autoAdvanceMs Interval in milliseconds between advances.
- * @param itemCount Total number of tab items.
- * @returns True when auto-advance should run.
- */
-const shouldAutoAdvance = (autoAdvanceMs: number, itemCount: number) =>
-  Boolean(autoAdvanceMs) && itemCount > 1;
-
-/**
- * Resolves the next index for auto-advance behavior.
- * @param active Current active tab value.
- * @param values List of tab values.
- * @param loop Whether to wrap at the end.
- * @returns Next index or null when no advance is possible.
- */
-const getNextAutoAdvanceIndex = (
-  active: string | undefined,
-  values: readonly string[],
-  loop: boolean
-): number | null => {
-  if (values.length === 0) return null;
-
-  const currentIndex = active ? values.indexOf(active) : -1;
-  if (currentIndex < 0) return 0;
-
-  const next = currentIndex + 1;
-  if (next < values.length) return next;
-
-  return loop ? 0 : null;
-};
-
-/**
  * Manages active tab state and activation callback.
  * @param initialValue Initial active tab value.
  * @param onChange Optional change handler invoked on activation.
@@ -297,47 +265,6 @@ const useEnsureActiveTab = (
     if (active && values.includes(active)) return;
     activate(fallbackValue);
   }, [values, fallbackValue, active, activate]);
-};
-
-type AutoAdvanceConfig = {
-  /** Auto-advance interval in milliseconds. */
-  autoAdvanceMs?: number;
-  /** Tab values in order. */
-  values: readonly string[];
-  /** Current active tab value. */
-  active: string | undefined;
-  /** Whether auto-advance wraps at the end. */
-  loop: boolean;
-  /** Total number of tab items. */
-  itemCount: number;
-  /** Callback used to activate the next tab. */
-  activate: (value: string) => void;
-};
-
-/**
- * Auto-advances tab selection on a timer when enabled.
- * @param config Auto-advance configuration.
- */
-const useAutoAdvanceTabs = ({
-  autoAdvanceMs,
-  values,
-  active,
-  loop,
-  itemCount,
-  activate
-}: AutoAdvanceConfig) => {
-  useEffect(() => {
-    const intervalMs = autoAdvanceMs ?? 0;
-    if (!shouldAutoAdvance(intervalMs, itemCount)) return;
-
-    const intervalId = window.setInterval(() => {
-      const nextIndex = getNextAutoAdvanceIndex(active, values, loop);
-      if (nextIndex === null) return;
-      activate(values[nextIndex]);
-    }, intervalMs);
-
-    return () => window.clearInterval(intervalId);
-  }, [autoAdvanceMs, itemCount, active, loop, activate, values]);
 };
 
 type KeyDownConfig = {
@@ -452,8 +379,6 @@ export type TabsProps = {
   defaultValue: string;
   /** Optional classes applied to the outer tab container. */
   className?: string;
-  /** Interval in milliseconds between automatic tab advances; disabled when undefined or 0. */
-  autoAdvanceMs?: number;
   /** Whether navigation wraps around when moving past the first/last tab via keyboard. */
   loop?: boolean;
   /** Extra classes for the tabpanel container (e.g., min-h-32). */
@@ -469,13 +394,12 @@ export type TabsProps = {
 };
 
 /**
- * Accessible tab controller with keyboard support and optional auto-advancing behaviour.
+ * Accessible tab controller with keyboard support.
  */
 export function Tabs({
   items,
   defaultValue,
   className,
-  autoAdvanceMs,
   loop = true,
   contentClassName,
   onChange,
@@ -501,14 +425,6 @@ export function Tabs({
   const focusTab = useTabFocus(descriptors);
 
   useEnsureActiveTab(values, fallbackValue, active, activate);
-  useAutoAdvanceTabs({
-    autoAdvanceMs,
-    values,
-    active,
-    loop,
-    itemCount: items.length,
-    activate
-  });
 
   const handleKeyDown = useTabKeyDownHandler({
     active,
