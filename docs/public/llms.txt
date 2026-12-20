@@ -101,6 +101,7 @@ const isTree: Predicate<Tree> = lazy(() =>
 - [Refine properties on existing TypeScript types](https://is-kit.dev/guides/refine-properties-on-existing-types)
 - [Advanced property refinement with the TypeScript Compiler API](https://is-kit.dev/guides/typescript-compiler-api)
 - [Validate unknown without a schema library](https://is-kit.dev/guides/validate-unknown-without-schema-library)
+- [Use Standard Schema validators with is-kit](https://is-kit.dev/guides/use-standard-schema-validators)
 - [API reference](https://is-kit.dev/api-reference)
 - [README and usage guide](https://github.com/necoz-oss/is-kit#readme)
 - [AI agent rules](https://github.com/necoz-oss/is-kit/blob/main/docs/agent-rules.md)

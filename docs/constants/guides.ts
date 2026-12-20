@@ -11,7 +11,8 @@ export const GUIDE_PATHS = {
   propertyRefinement: '/guides/refine-properties-on-existing-types',
   recursiveTypeGuards: '/guides/recursive-type-guards',
   typescriptCompilerApi: '/guides/typescript-compiler-api',
-  validateUnknown: '/guides/validate-unknown-without-schema-library'
+  validateUnknown: '/guides/validate-unknown-without-schema-library',
+  standardSchemaValidators: '/guides/use-standard-schema-validators'
 } as const;
 
 export type GuidePath = (typeof GUIDE_PATHS)[keyof typeof GUIDE_PATHS];
@@ -93,6 +94,13 @@ export const GUIDE_ITEMS: GuideItem[] = [
     navigationLabel: 'Recursive type guards',
     description:
       'Define, compose, and safely apply recursive type guards to tree-shaped TypeScript and JSON data.'
+  },
+  {
+    href: GUIDE_PATHS.standardSchemaValidators,
+    title: 'Use Standard Schema validators with is-kit',
+    navigationLabel: 'Standard Schema validators',
+    description:
+      'Await Zod or Valibot validation, use the returned output, and keep is-kit Guards focused on original-input evidence.'
   }
 ];
 

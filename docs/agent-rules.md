@@ -47,6 +47,10 @@ data transformations, or a schema-first workflow.
 - Keep Check evidence on the original validating callable. Decorating that
   callable is supported. Copying Check evidence onto a different function is
   unsupported and is a separate limitation from callable substitution.
+- Do not wrap an arbitrary Standard Schema validator as a Guard or
+  output-bearing Check. Await `schema['~standard'].validate(input)` and use
+  is-kit on the returned output. `toStandardSchema` remains the supported
+  direction from a Guard to a Standard Schema consumer.
 
 ## Preferred Examples
 
