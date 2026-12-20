@@ -11,6 +11,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { supportsTypeScript71Ast } from './typescript-version.mjs';
 
 const docsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repositoryRoot = resolve(docsRoot, '..');
@@ -82,7 +83,7 @@ const compilerVersion = process.argv[2]
     })
   : ts.version;
 const typescript71Examples = [];
-if (/Version 7\./.test(compilerVersion) || /^7\./.test(compilerVersion)) {
+if (supportsTypeScript71Ast(compilerVersion)) {
   typescript71Examples.push(
     ...extractNamedExamples(
       'app/(en)/guides/typescript-compiler-api/page.tsx',
