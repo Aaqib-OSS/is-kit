@@ -49,29 +49,6 @@
   --radius: 0.5rem;
 }
 
-.dark {
-  --background: 23 25 23;
-  --foreground: 133 170 85;
-  --muted: 30 41 59;
-  --muted-foreground: 133 170 85;
-  --popover: 23 25 23;
-  --popover-foreground: 133 170 85;
-  --card: 23 25 23;
-  --card-foreground: 133 170 85;
-  --border: 133 170 85;
-  --input: 133 170 85;
-  --primary: 124 170 74;
-  --primary-hover: 79 91 57;
-  --primary-foreground: 255 255 255;
-  --secondary: 255 255 255;
-  --secondary-foreground: 133 170 85;
-  --accent: 30 41 59;
-  --accent-foreground: 133 170 85;
-  --destructive: 127 29 29;
-  --destructive-foreground: 133 170 85;
-  --ring: 133 170 85;
-}
-
 html,
 body {
   height: 100%;
