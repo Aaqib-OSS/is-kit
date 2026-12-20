@@ -490,11 +490,12 @@ export default function TypeScriptCompilerApiGuidePage() {
         <Paragraph>
           TypeScript 7.1 stabilizes the AST types and predicates at{' '}
           <code>typescript/ast</code> and <code>typescript/ast/is</code>. In
-          TypeScript 7.0, the corresponding AST entry point was the older
-          experimental <code>typescript/unstable/ast</code> path. This stable
-          AST module does not make every part of the Compiler API available;
-          tooling that needs the TypeScript 6 package-root API can still use the
-          official compatibility package.
+          TypeScript 7.0, AST types used the experimental{' '}
+          <code>typescript/unstable/ast</code> path and predicates used{' '}
+          <code>typescript/unstable/ast/is</code>. The stable AST modules do not
+          make every part of the Compiler API available; tooling that needs the
+          TypeScript 6 package-root API can still use the official compatibility
+          package.
         </Paragraph>
         <Paragraph>
           Tooling that depends on the broader TypeScript 6 Compiler API or
