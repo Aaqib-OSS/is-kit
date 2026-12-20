@@ -36,6 +36,64 @@ describe('discriminatedUnion', () => {
     expect(isEvent(Object.create({ kind: 'click' }))).toBe(false);
   });
 
+  it('invokes only the selected branch guard, once, with the original input', () => {
+    const calls: Array<readonly [string, unknown]> = [];
+    let clickResult = true;
+    const isRecordedEvent = discriminatedUnion<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      {
+        click: (value: unknown): value is ClickEvent => {
+          calls.push(['click', value]);
+          return clickResult;
+        },
+        scroll: (value: unknown): value is ScrollEvent => {
+          calls.push(['scroll', value]);
+          return true;
+        }
+      }
+    );
+    const click = { kind: 'click', x: 12, y: 24 };
+    const scroll = { kind: 'scroll', delta: 8 };
+
+    expect(isRecordedEvent(click)).toBe(true);
+    expect(calls).toEqual([['click', click]]);
+    expect(calls[0][1]).toBe(click);
+
+    calls.length = 0;
+    clickResult = false;
+    expect(isRecordedEvent(click)).toBe(false);
+    expect(calls).toEqual([['click', click]]);
+    expect(calls[0][1]).toBe(click);
+
+    calls.length = 0;
+    expect(isRecordedEvent(scroll)).toBe(true);
+    expect(calls).toEqual([['scroll', scroll]]);
+    expect(calls[0][1]).toBe(scroll);
+  });
+
+  it('rejects an undeclared discriminant without invoking any branch guard', () => {
+    const calls: string[] = [];
+    const isRecordedEvent = discriminatedUnion<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      {
+        click: (value: unknown): value is ClickEvent => {
+          calls.push('click');
+          return true;
+        },
+        scroll: (value: unknown): value is ScrollEvent => {
+          calls.push('scroll');
+          return true;
+        }
+      }
+    );
+
+    expect(isRecordedEvent({ kind: 'hover', target: 'button' })).toBe(false);
+    expect(isRecordedEvent({ x: 12, y: 24 })).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
   it('classifies undeclared discriminants with an explicit fallback variant', () => {
     let fallbackCalls = 0;
     const classifyEvent = discriminatedUnionWithFallback<Event>()(
