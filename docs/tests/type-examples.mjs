@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -45,6 +46,7 @@ const templateDeclarations = (source) =>
     .filter(
       (item) =>
         ts.isIdentifier(item.name) &&
+        item.initializer !== undefined &&
         ts.isNoSubstitutionTemplateLiteral(item.initializer)
     );
 
@@ -74,6 +76,21 @@ const examples = [
   ),
   ...guideExamples
 ];
+const compilerVersion = process.argv[2]
+  ? execFileSync(process.execPath, [compilerPath, '--version'], {
+      encoding: 'utf8'
+    })
+  : ts.version;
+const typescript71Examples = [];
+if (/Version 7\./.test(compilerVersion) || /^7\./.test(compilerVersion)) {
+  typescript71Examples.push(
+    ...extractNamedExamples(
+      'app/(en)/guides/typescript-compiler-api/page.tsx',
+      ['typescript71Ast']
+    )
+  );
+  examples.push(...typescript71Examples);
+}
 
 let temporaryDirectory;
 
@@ -83,6 +100,17 @@ const runPublishedExamples = () => {
     writeFileSync(path, example);
     execFileSync(process.execPath, [path], {
       cwd: docsRoot,
+      stdio: 'inherit'
+    });
+  }
+};
+
+const runTypescript71Examples = () => {
+  for (const [name, example] of typescript71Examples) {
+    const path = join(temporaryDirectory, `run-${name}.ts`);
+    writeFileSync(path, example);
+    execFileSync(process.execPath, [path], {
+      cwd: temporaryDirectory,
       stdio: 'inherit'
     });
   }
@@ -185,6 +213,15 @@ try {
   const temporaryRoot = join(docsRoot, '.tmp');
   mkdirSync(temporaryRoot, { recursive: true });
   temporaryDirectory = mkdtempSync(join(temporaryRoot, 'doc-example-'));
+  if (typescript71Examples.length > 0) {
+    const temporaryNodeModules = join(temporaryDirectory, 'node_modules');
+    mkdirSync(temporaryNodeModules);
+    symlinkSync(
+      resolve(dirname(compilerPath), '..'),
+      join(temporaryNodeModules, 'typescript'),
+      'junction'
+    );
+  }
   const examplePaths = examples.map(([name, example]) => {
     const path = join(temporaryDirectory, `${name}.ts`);
     writeFileSync(path, example);
@@ -210,6 +247,7 @@ try {
     { cwd: repositoryRoot, stdio: 'inherit' }
   );
   console.log('The documentation examples type-check.');
+  if (typescript71Examples.length > 0) runTypescript71Examples();
   // WHY: Packed TypeScript compatibility passes a custom compiler and only
   // needs the type-check. Runtime interoperability checks stay on the default
   // documentation verification entry point.
