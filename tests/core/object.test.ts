@@ -73,6 +73,24 @@ describe('core/object guards', () => {
     expect(isPromiseLike({})).toBe(false);
   });
 
+  it('accepts values with a callable then, without calling it', () => {
+    const neverSettles = new Promise<never>(() => {});
+    expect(isPromiseLike(neverSettles)).toBe(true);
+    expect(isPromiseLike(Promise.resolve(1))).toBe(true);
+
+    for (const then of [undefined, null, 1, 'then', {}, []]) {
+      expect(isPromiseLike({ then })).toBe(false);
+    }
+
+    const inherited = Object.create({ then: () => {} }) as object;
+    expect(Object.hasOwn(inherited, 'then')).toBe(false);
+    expect(isPromiseLike(inherited)).toBe(true);
+
+    const then = jest.fn();
+    expect(isPromiseLike({ then })).toBe(true);
+    expect(then).not.toHaveBeenCalled();
+  });
+
   it('rejects spoofed built-in tags without throwing', () => {
     const cases: readonly [guard: (value: unknown) => boolean, tag: string][] =
       [
