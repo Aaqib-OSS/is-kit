@@ -1,2 +1,7 @@
+# Independent workspace so bundle-size tooling can approve esbuild builds
+# without changing the root repository allowBuilds policy (esbuild: false).
+packages:
+  - '.'
+
 allowBuilds:
   esbuild: true

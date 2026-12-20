@@ -150,13 +150,59 @@ if (ts.isReturnStatement(node) && node.expression) {
   visit(node.expression);
 }`;
 
-const typescript7Ast = `import * as ast from 'typescript/unstable/ast';
-import { and, refineKey } from 'is-kit';
+const typescript71Ast = `import { API } from 'typescript/sync';
+import type { Identifier } from 'typescript/ast';
+import {
+  isCallExpression,
+  isExpressionStatement,
+  isIdentifier,
+  isNoSubstitutionTemplateLiteral,
+  isStringLiteral,
+} from 'typescript/ast/is';
+import { and, define, or, refineKey, struct, toStandardSchema } from 'is-kit';
 
-const isCallWithIdentifierExpression = and(
-  ast.isCallExpression,
-  refineKey('expression', ast.isIdentifier),
-);`;
+const isLiteralNode = or(isStringLiteral, isNoSubstitutionTemplateLiteral);
+const isCallWithIdentifierCallee = and(
+  isCallExpression,
+  refineKey('expression', isIdentifier),
+);
+
+const api = new API();
+const parsed = api.createSourceFile(
+  'example.ts',
+  'render("hello"); "plain";',
+);
+
+try {
+  for (const statement of parsed.sourceFile.statements) {
+    if (!isExpressionStatement(statement)) continue;
+
+    const expression = statement.expression;
+    if (isCallWithIdentifierCallee(expression)) {
+      const calleeText: string = expression.expression.text;
+      console.log(calleeText);
+
+      for (const argument of expression.arguments) {
+        if (isLiteralNode(argument)) console.log(argument.text);
+      }
+    } else if (isLiteralNode(expression)) {
+      console.log(expression.text);
+    }
+  }
+} finally {
+  parsed.dispose();
+  api.close();
+}
+
+// Node-domain predicates are refinements, not unknown-input validators.
+// @ts-expect-error: isIdentifier accepts Node, not arbitrary unknown input.
+define<Identifier>(isIdentifier);
+// @ts-expect-error: struct fields must validate unknown input.
+struct({ node: isCallExpression });
+// @ts-expect-error: Standard Schema guards must validate unknown input.
+toStandardSchema(isCallExpression);
+
+`;
 
 export default function TypeScriptCompilerApiGuidePage() {
   return (
@@ -405,30 +451,60 @@ export default function TypeScriptCompilerApiGuidePage() {
         </GuideList>
       </GuideSection>
 
+      <GuideSection title='Compose TypeScript 7.1 AST predicates'>
+        <Paragraph>
+          TypeScript 7.1 exports node types from <code>typescript/ast</code> and
+          native predicates from <code>typescript/ast/is</code>. The{' '}
+          <code>API</code> parser returns AST nodes in that same{' '}
+          <code>Node</code> domain. A <code>Guard&lt;T&gt;</code> accepts
+          arbitrary <code>unknown</code> and can establish <code>T</code>; a{' '}
+          <code>Refine&lt;A, B&gt;</code> starts with a value already known to
+          be in domain <code>A</code> and narrows it to <code>B</code>. Native
+          AST predicates are refinements over <code>Node</code>, so they compose
+          directly with is-kit while the parser remains the trusted boundary.
+        </Paragraph>
+        <CodeBlock code={typescript71Ast} language='ts' />
+        <Paragraph>
+          <code>or</code> combines the two literal node refinements into a
+          literal-node union. <code>and</code> first classifies a node as a call
+          expression, then <code>refineKey</code> narrows its required{' '}
+          <code>expression</code> property to an identifier. These checks
+          classify TypeScript parser nodes; they do not validate arbitrary
+          object shapes: a plain object can spoof the <code>kind</code> value
+          that a native predicate checks. A nullish value may make a native
+          predicate throw because its parameter is <code>Node</code>, not{' '}
+          <code>unknown</code>.
+        </Paragraph>
+        <Paragraph>
+          For the same reason, <code>define</code>, <code>struct</code>, and{' '}
+          <code>toStandardSchema</code> reject these raw predicates: those APIs
+          promise unknown-input validation. A <code>Check</code> can record a
+          value-level condition after a guard, but its result is a boolean, not
+          a type predicate, so it does not narrow a local variable in control
+          flow. Use <code>safeParse</code> when you need the successfully
+          checked value as typed evidence.
+        </Paragraph>
+      </GuideSection>
+
       <GuideSection title='TypeScript 7 Compiler API compatibility'>
         <Paragraph>
-          The current TypeScript 7 package does not expose a stable programmatic
-          API equivalent to the TypeScript 6 package-root Compiler API. AST node
-          types and <code>isX</code> predicates are available through the
-          experimental <code>typescript/unstable/ast</code> entry point.
+          TypeScript 7.1 stabilizes the AST types and predicates at{' '}
+          <code>typescript/ast</code> and <code>typescript/ast/is</code>. In
+          TypeScript 7.0, AST types used the experimental{' '}
+          <code>typescript/unstable/ast</code> path and predicates used{' '}
+          <code>typescript/unstable/ast/is</code>. The stable AST modules do not
+          make every part of the Compiler API available; tooling that needs the
+          TypeScript 6 package-root API can still use the official compatibility
+          package.
         </Paragraph>
-        <CodeBlock code={typescript7Ast} language='ts' />
         <Paragraph>
-          The same is-kit composition patterns therefore work with TypeScript 7
-          AST predicates. Tooling that depends on the broader TypeScript 6
-          Compiler API or language-service surface may still need the official{' '}
+          Tooling that depends on the broader TypeScript 6 Compiler API or
+          language-service surface may still need the official{' '}
           <TextLink href='https://www.npmjs.com/package/@typescript/typescript6'>
             <i>@typescript/typescript6 compatibility package</i>
           </TextLink>{' '}
           during the transition.
         </Paragraph>
-        <GuideCallout>
-          <code>typescript/unstable/ast</code> is an experimental API surface
-          and may change before TypeScript provides a stable programmatic API.
-          This guidance will be re-evaluated when that AST API becomes stable,
-          rather than tracking rolling nightly changes as documentation
-          promises.
-        </GuideCallout>
         <Paragraph>
           This is a TypeScript 7 platform transition rather than an is-kit
           runtime limitation. is-kit itself has no TypeScript runtime or peer

@@ -3,6 +3,8 @@ import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
 import { Stack } from '@/components/ui/stack';
+import { TextLink } from '@/components/ui/text-link';
+import { GUIDE_PATHS } from '@/constants/guides';
 import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.standardSchema);
@@ -50,10 +52,20 @@ export default function StandardSchemaPage() {
         </Stack>
         <CodeBlock code={sample} language='ts' />
         <Paragraph>
-          Validation is synchronous and returns the original value on success.
-          A false result produces a generic issue without a field path. As with{' '}
+          Validation is synchronous and returns the original value on success. A
+          false result produces a generic issue without a field path. As with{' '}
           <code>safeParse</code>, exceptions thrown by the guard propagate
           unchanged.
+        </Paragraph>
+        <Paragraph>
+          This adapter is the supported direction from an is-kit Guard to a
+          Standard Schema consumer. To use an existing Zod or Valibot schema
+          with is-kit, await that schema and continue with the returned output.
+          See{' '}
+          <TextLink href={GUIDE_PATHS.standardSchemaValidators}>
+            Standard Schema validators with is-kit
+          </TextLink>
+          .
         </Paragraph>
       </Stack>
 
@@ -62,8 +74,8 @@ export default function StandardSchemaPage() {
           <Heading variant='h2'>Use with TanStack Form</Heading>
           <Paragraph>
             Pass the adapter to a Standard Schema validator. The original guard
-            remains available for ordinary narrowing, filtering, and composition;
-            use the adapter at the interoperability boundary.
+            remains available for ordinary narrowing, filtering, and
+            composition; use the adapter at the interoperability boundary.
           </Paragraph>
         </Stack>
         <CodeBlock code={formSample} language='ts' />

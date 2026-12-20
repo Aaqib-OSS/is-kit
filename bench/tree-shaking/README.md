@@ -77,3 +77,7 @@ workloads improved similarly; used helpers (e.g. for `struct`) remain. Re-run
 
 Packed public surface vs `f899ece` was verified identical (87 CJS/ESM exports,
 byte-identical `.d.ts`, empty runtime dependencies) during PR #584 review.
+
+For the published v1.18.0 → v1.18.1 comparison on esbuild and Rollup + Terser,
+including community-reported figures, see
+[`bench/bundle-size/TREE-SHAKING-VERSIONS.md`](../bundle-size/TREE-SHAKING-VERSIONS.md).

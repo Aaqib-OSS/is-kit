@@ -14,3 +14,7 @@ docs/next-env.d.ts
 # Local tree-shaking measurement / one-off compatibility snapshots (#569)
 bench/tree-shaking/results.json
 bench/tree-shaking/api-compatibility.json
+
+# Local published-version bundle comparison snapshots (#605)
+bench/bundle-size/results.json
+bench/bundle-size/bundles/

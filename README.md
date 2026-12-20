@@ -664,6 +664,10 @@ returns `false` produces a generic `Invalid value` issue without a field path;
 an exception thrown by the guard propagates unchanged, as with `safeParse`.
 The original guard remains available for ordinary narrowing and composition.
 
+To use an existing Zod or Valibot schema with is-kit, await Standard Schema
+validation and continue with the returned output. See
+[Use Standard Schema validators with is-kit](https://is-kit.dev/guides/use-standard-schema-validators).
+
 ### 10. Decode and validate JSON input
 
 Use `safeJsonParse` at a JSON text boundary. It decodes the text, treats the
@@ -970,6 +974,7 @@ For detailed API pages and more examples, see:
 - [Refine properties on existing TypeScript types](https://is-kit.dev/guides/refine-properties-on-existing-types)
 - [Advanced property refinement with the TypeScript Compiler API](https://is-kit.dev/guides/typescript-compiler-api)
 - [Validate unknown without a schema library](https://is-kit.dev/guides/validate-unknown-without-schema-library)
+- [Use Standard Schema validators with is-kit](https://is-kit.dev/guides/use-standard-schema-validators)
 - [API reference](https://is-kit.dev/api-reference)
 - [Documentation home](https://is-kit.dev/)
 

@@ -83,6 +83,32 @@ describe('equalsKey', () => {
     expect(isKindUndefined({ kind: undefined })).toBe(true);
   });
 
+  it('matches NaN property values using Object.is semantics', () => {
+    const isNaNScore = equalsKey('score', NaN);
+
+    expect(isNaNScore({ score: NaN })).toBe(true);
+    expect(isNaNScore({ score: 0 })).toBe(false);
+    expect(isNaNScore({ score: 'NaN' })).toBe(false);
+  });
+
+  it('distinguishes +0 and -0 property values like Object.is', () => {
+    const isPosZero = equalsKey('value', 0);
+    const isNegZero = equalsKey('value', -0);
+
+    expect(isPosZero({ value: 0 })).toBe(true);
+    expect(isPosZero({ value: -0 })).toBe(false);
+    expect(isNegZero({ value: -0 })).toBe(true);
+    expect(isNegZero({ value: 0 })).toBe(false);
+  });
+
+  it('matches object property values by reference identity, not structure', () => {
+    const target = { id: 1 };
+    const hasTarget = equalsKey('item', target);
+
+    expect(hasTarget({ item: target })).toBe(true);
+    expect(hasTarget({ item: { id: 1 } })).toBe(false);
+  });
+
   it('compares only the runtime-selected key from a union', () => {
     const createSelectedKeyComparator = (key: 'kind' | 'id') =>
       equalsKey(key, 'user');

@@ -85,20 +85,24 @@ as `Function.prototype.toString.call(Object);` and
 ## Reproduce
 
 ```sh
-pnpm --dir bench/bundle-size install --ignore-workspace --frozen-lockfile       # verified, it works with a clean checkout
+pnpm --dir bench/bundle-size install --frozen-lockfile
 pnpm --dir bench/bundle-size run measure
 pnpm --dir bench/bundle-size run measure -- --json
 ```
 
+`bench/bundle-size/` is an independent pnpm workspace with
+`allowBuilds.esbuild: true`. Do not pass `--ignore-workspace`; that skips the
+nested allow-list and fails with `ERR_PNPM_IGNORED_BUILDS` under pnpm 11.
+
 `--dir` makes pnpm act as if you were inside that folder.
 
-If `--frozen-lockfile` fails, it's usually one of two things: the lockfile isn't 
-committed, or package.json was edited after the lockfile was generated. This can 
-be fixed by running `pnpm install --ignore-workspace` in the subfolder once and 
-committing the updated pnpm-lock.yaml. 
-
-For errors like `ERR_PNPM_IGNORED_BUILDS`, which occurs with newer versions of pnpm, 
-you need to run `pnpm approve-builds` and select esbuild. Re-run the install after 
+If `--frozen-lockfile` fails, the lockfile is missing or no longer matches
+`package.json`. A stale lockfile cannot be regenerated with `--frozen-lockfile`.
+Run `pnpm install` in the subfolder, then commit the updated `pnpm-lock.yaml`.
 
 Fixtures live in `bundle-size/fixtures/`. Each writes its result to
 `globalThis.__sink` so dead-code elimination cannot remove the example.
+
+The tables above remain the historical 1.17.0 snapshot. For the v1.18.0 →
+v1.18.1 tree-shaking comparison across esbuild and Rollup + Terser, see
+[TREE-SHAKING-VERSIONS.md](./TREE-SHAKING-VERSIONS.md).

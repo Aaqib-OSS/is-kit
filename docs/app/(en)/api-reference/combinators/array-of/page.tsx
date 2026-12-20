@@ -40,6 +40,19 @@ isStringOrUndefinedArray(sparse); // true — the guard accepts 'undefined'
 isStringArray([]); // true
 nonEmptyArrayOf(isString)([]); // false`;
 
+const sampleOverriddenIterator = `import { arrayOf, nonEmptyArrayOf, isString } from 'is-kit';
+
+// Overriding Symbol.iterator on an array instance does not bypass validation.
+const spoofed: unknown[] = ['a', 1];
+Object.defineProperty(spoofed, Symbol.iterator, {
+  value: function* () {
+    yield 'only-valid';
+  },
+});
+
+arrayOf(isString)(spoofed); // false — index 1 is still checked directly
+nonEmptyArrayOf(isString)(spoofed); // false`;
+
 export default function ArrayOfPage() {
   return (
     <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.arrayOf}>
@@ -71,6 +84,20 @@ export default function ArrayOfPage() {
           </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Overridden instance iterators</Heading>
+          <Paragraph>
+            <code>arrayOf</code> and <code>nonEmptyArrayOf</code> validate array
+            elements by index rather than iterating through{' '}
+            <code>Symbol.iterator</code>. Overriding <code>Symbol.iterator</code>{' '}
+            on an array instance does not change which elements are checked.
+            Note that this describes instance-level iterator overrides and does
+            not protect against modifications to global built-ins or prototypes.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={sampleOverriddenIterator} language='ts' />
       </Stack>
     </ApiReferenceLayout>
   );

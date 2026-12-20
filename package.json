@@ -16,13 +16,15 @@
     "is-kit": "./bin/is-kit.mjs"
   },
   "scripts": {
-    "test": "jest",
+    "test": "jest && node --test tests/bundle-size-versions.test.mjs",
     "test:types": "tsd && tsc -p tests-d/tsconfig.property-refinement.json",
     "test:typescript-compat": "node tests/typescript-compatibility.mjs",
     "test:package": "node tests/package-smoke.mjs",
     "test:package:vlt": "node tests/vlt-package-smoke.mjs",
     "test:treeshake": "node tests/tree-shaking.mjs",
     "bench:treeshake": "node bench/tree-shaking/measure.mjs",
+    "bench:bundle-versions": "node bench/bundle-size/measure-versions.mjs",
+    "test:bundle-versions": "node --test tests/bundle-size-versions.test.mjs",
     "bench:core": "node bench/core-workloads.mjs",
     "bench:array-traversal": "node bench/array-traversal.mjs",
     "lint": "oxlint .",
