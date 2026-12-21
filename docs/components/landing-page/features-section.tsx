@@ -5,7 +5,6 @@ import { FeatureCard } from '@/components/landing-page/feature-card';
 import { Tabs } from '@/components/ui/tabs';
 import { Typewriter } from '@/components/landing-page/typewriter';
 import {
-  FEATURES_DEFAULT_AUTO_ADVANCE_MS,
   FEATURES_TAB_CONTENT_MIN_H_CLASS,
   TYPEWRITER_DESC_START_DELAY_MS,
   TYPEWRITER_TITLE_SPEED_MS,
@@ -30,8 +29,6 @@ export type FeaturesSectionProps = {
   items: FeatureItem[];
   /** Presentation mode for the features grid or tabbed layout. */
   variant?: 'grid' | 'tabs';
-  /** Auto-advance interval when variant="tabs". Set to 0 to disable. */
-  autoAdvanceMs?: number;
 };
 
 type FeatureGridProps = {
@@ -42,8 +39,6 @@ type FeatureGridProps = {
 type FeatureTabsProps = {
   /** Feature entries rendered in the tabbed layout. */
   items: FeatureItem[];
-  /** Auto-advance interval for the tabbed layout. */
-  autoAdvanceMs?: number;
   /** Id of a visible label describing the tablist. */
   ariaLabelledBy: string;
 };
@@ -101,11 +96,7 @@ const FeatureTabPanel = ({ item }: FeatureTabPanelProps) => (
   </div>
 );
 
-const FeatureTabs = ({
-  items,
-  autoAdvanceMs,
-  ariaLabelledBy
-}: FeatureTabsProps) => {
+const FeatureTabs = ({ items, ariaLabelledBy }: FeatureTabsProps) => {
   if (items.length === 0) return null;
 
   return (
@@ -115,7 +106,6 @@ const FeatureTabs = ({
         label: feature.title
       }))}
       defaultValue={items[0]?.id ?? 'feature'}
-      autoAdvanceMs={autoAdvanceMs || undefined}
       contentClassName={FEATURES_TAB_CONTENT_MIN_H_CLASS}
       ariaLabelledBy={ariaLabelledBy}
     >
@@ -132,8 +122,7 @@ export function FeaturesSection({
   id = 'features',
   title,
   items,
-  variant = 'grid',
-  autoAdvanceMs = FEATURES_DEFAULT_AUTO_ADVANCE_MS
+  variant = 'grid'
 }: FeaturesSectionProps) {
   const titleId = `${id}-title`;
   return (
@@ -144,11 +133,7 @@ export function FeaturesSection({
       {variant === 'grid' ? (
         <FeatureGrid items={items} />
       ) : (
-        <FeatureTabs
-          items={items}
-          autoAdvanceMs={autoAdvanceMs}
-          ariaLabelledBy={titleId}
-        />
+        <FeatureTabs items={items} ariaLabelledBy={titleId} />
       )}
     </section>
   );
