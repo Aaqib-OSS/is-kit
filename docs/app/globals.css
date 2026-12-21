@@ -214,3 +214,15 @@ a:hover {
   animation: tw-typing var(--tw-duration) steps(var(--tw-chars)) var(--tw-delay)
     both;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tw-typewriter {
+    width: auto;
+  }
+}
