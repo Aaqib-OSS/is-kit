@@ -3,6 +3,16 @@ import { predicateToRefine } from '@/core/predicate';
 import { isNumber } from '@/core/primitive';
 
 describe('core/predicate', () => {
+  it('returns exactly true or false when the callback returns a non-boolean', () => {
+    const returnsInputAsPredicate = ((value: unknown) => value) as unknown as (
+      value: unknown
+    ) => boolean;
+    const refine = predicateToRefine(returnsInputAsPredicate);
+
+    expect(refine('yes')).toBe(true);
+    expect(refine(0)).toBe(false);
+  });
+
   it('converts a boolean predicate into a refine', () => {
     const isPositive = (n: number) => n > 0;
     const refine = predicateToRefine<number>(isPositive);

@@ -21,4 +21,4 @@ export function constraint<A>(test: (value: A) => boolean): Check<A, A> {
 export const predicateToRefine =
   <A>(fn: (value: A) => boolean): Refine<A, A> =>
   (value: A): value is A =>
-    fn(value);
+    !!fn(value);
