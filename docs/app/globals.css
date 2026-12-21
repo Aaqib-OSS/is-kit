@@ -115,15 +115,12 @@ html {
 *,
 *::before,
 *::after {
-  border-color: rgb(var(--primary));
+  border-color: rgb(var(--border));
 }
 
 /* Link hover: keep color; use underline animation via .link-underline */
 a:hover {
   color: inherit;
-}
-.group:hover .group-hover\:text-primary {
-  color: inherit !important;
 }
 
 /* Animated underline utility */
