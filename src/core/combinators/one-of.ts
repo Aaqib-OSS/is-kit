@@ -1,11 +1,4 @@
-import { or } from '@/core/logic';
-import type {
-  Guard,
-  GuardedOf,
-  GuardedWithin,
-  Predicate,
-  Refinement
-} from '@/types';
+import type { GuardedOf, GuardedWithin, Predicate, Refinement } from '@/types';
 
 /**
  * Combines refinements sharing an input domain.
@@ -26,5 +19,5 @@ export function oneOf<A, B extends A, Rest extends readonly Refinement<A, A>[]>(
 export function oneOf(
   ...refinements: readonly ((input: never) => boolean)[]
 ): (input: never) => boolean {
-  return or(...(refinements as readonly Guard<unknown>[]));
+  return (input) => refinements.some((refinement) => refinement(input));
 }
