@@ -71,6 +71,55 @@ export default function StandardSchemaPage() {
 
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
+          <Heading variant='h2'>Adapter conformance checklist</Heading>
+          <Paragraph>
+            These checks cover <code className='mx-1'>toStandardSchema</code>{' '}
+            and are verified in{' '}
+            <a
+              href='https://github.com/necoz-oss/is-kit/blob/main/tests/core/standard-schema.test.ts'
+              className='underline'
+            >
+              <code>tests/core/standard-schema.test.ts</code>
+            </a>
+            . They describe this adapter and sit alongside the Standard Schema
+            v1 requirements; they do not imply official certification.
+          </Paragraph>
+          <ul className='list-disc space-y-2 pl-5'>
+            <li>
+              <code className='mr-1'>validate()</code> returns synchronously on
+              both success and rejection, never a Promise.
+            </li>
+            <li>
+              On success, <code>{'{ value }'}</code> holds the exact input
+              reference. Compare with <code>toBe</code>, not deep equality.
+            </li>
+            <li>
+              On rejection, returns{' '}
+              <code>{"{ issues: [{ message: 'Invalid value' }] }"}</code> with
+              no <code>path</code>, even when a nested <code>struct</code>{' '}
+              rejects.
+            </li>
+            <li>
+              If the guard throws, the same <code>Error</code> or non-Error
+              value propagates unchanged.
+            </li>
+            <li>
+              The adapter calls the guard once per <code>validate()</code> call
+              with the original input and does not clone, normalize, or
+              transform it. This does not make a user-supplied guard side-effect
+              free.
+            </li>
+            <li>
+              The <code>~standard.types</code> <code>input</code> and{' '}
+              <code>output</code> types both match the guard&apos;s narrowed
+              type.
+            </li>
+          </ul>
+        </Stack>
+      </Stack>
+
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
           <Heading variant='h2'>Use with TanStack Form</Heading>
           <Paragraph>
             Pass the adapter to a Standard Schema validator. The original guard
