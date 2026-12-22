@@ -11,6 +11,7 @@
   --color-muted-foreground: rgb(var(--muted-foreground));
   --color-accent: rgb(var(--accent));
   --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-destructive: rgb(var(--destructive));
   --color-popover: rgb(var(--popover));
   --color-popover-foreground: rgb(var(--popover-foreground));
   --color-card: rgb(var(--card));
@@ -34,6 +35,7 @@
   --input: 133 170 85;
   --accent: 30 41 59;
   --accent-foreground: 133 170 85;
+  --destructive: 239 68 68;
   --ring: 133 170 85;
   --radius: 0.5rem;
 }
