@@ -24,7 +24,7 @@
   --background: 23 25 23;
   --foreground: 133 170 85;
   --muted: 30 41 59;
-  --muted-foreground: 133 170 85;
+  --muted-foreground: 109 140 70;
   --popover: 23 25 23;
   --popover-foreground: 133 170 85;
   --card: 23 25 23;
@@ -36,29 +36,6 @@
   --accent-foreground: 133 170 85;
   --ring: 133 170 85;
   --radius: 0.5rem;
-}
-
-.dark {
-  --background: 23 25 23;
-  --foreground: 133 170 85;
-  --muted: 30 41 59;
-  --muted-foreground: 133 170 85;
-  --popover: 23 25 23;
-  --popover-foreground: 133 170 85;
-  --card: 23 25 23;
-  --card-foreground: 133 170 85;
-  --border: 133 170 85;
-  --input: 133 170 85;
-  --primary: 124 170 74;
-  --primary-hover: 79 91 57;
-  --primary-foreground: 255 255 255;
-  --secondary: 255 255 255;
-  --secondary-foreground: 133 170 85;
-  --accent: 30 41 59;
-  --accent-foreground: 133 170 85;
-  --destructive: 127 29 29;
-  --destructive-foreground: 133 170 85;
-  --ring: 133 170 85;
 }
 
 html,
@@ -104,15 +81,12 @@ html {
 *,
 *::before,
 *::after {
-  border-color: rgb(var(--primary));
+  border-color: rgb(var(--border));
 }
 
 /* Link hover: keep color; use underline animation via .link-underline */
 a:hover {
   color: inherit;
-}
-.group:hover .group-hover\:text-primary {
-  color: inherit !important;
 }
 
 /* Animated underline utility */
@@ -202,4 +176,16 @@ a:hover {
   border-right: 0;
   animation: tw-typing var(--tw-duration) steps(var(--tw-chars)) var(--tw-delay)
     both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tw-typewriter {
+    width: auto;
+  }
 }

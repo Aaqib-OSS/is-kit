@@ -17,6 +17,26 @@ const captureThrown = (fn: () => unknown): unknown => {
   throw new Error('Expected function to throw');
 };
 
+describe('nullish combinators with a non-boolean predicate result', () => {
+  it('return exactly true or false', () => {
+    const returnsInputAsGuard = ((value: unknown) => value) as unknown as (
+      value: unknown
+    ) => value is unknown;
+    const wrappedGuards = [
+      nullable(returnsInputAsGuard),
+      nonNull(returnsInputAsGuard),
+      nullish(returnsInputAsGuard),
+      optional(returnsInputAsGuard),
+      required(returnsInputAsGuard)
+    ];
+
+    for (const wrappedGuard of wrappedGuards) {
+      expect(wrappedGuard('yes')).toBe(true);
+      expect(wrappedGuard(0)).toBe(false);
+    }
+  });
+});
+
 describe('nullable', () => {
   it('accepts null or values passing the inner guard', () => {
     const isNullableString = nullable(isString);
