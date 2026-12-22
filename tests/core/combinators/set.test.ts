@@ -73,6 +73,31 @@ describe('setOf (runtime)', () => {
     expect(seen).toEqual([3, 1, 2]);
     expect(guard).toHaveBeenCalledTimes(3);
   });
+
+  it('propagates value guard exceptions unchanged and stops validation immediately', () => {
+    const error = new Error('value guard exploded');
+    const calls: string[] = [];
+    const valueGuard = jest.fn((value: unknown): value is string => {
+      calls.push(String(value));
+      if (value === 'bad') {
+        throw error;
+      }
+      return isString(value);
+    });
+    const isValidSet = setOf(valueGuard);
+
+    let caught: unknown;
+    try {
+      isValidSet(new Set<unknown>(['ok', 'bad', 'later']));
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBe(error);
+    expect(valueGuard).toHaveBeenCalledTimes(2);
+    expect(valueGuard).not.toHaveBeenCalledWith('later');
+    expect(calls).toEqual(['ok', 'bad']);
+  });
 });
 
 describe('setOf container checks (runtime)', () => {
