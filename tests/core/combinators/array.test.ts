@@ -220,3 +220,35 @@ describe('arrayOf and nonEmptyArrayOf container checks (runtime)', () => {
     }
   });
 });
+
+describe('arrayOf and nonEmptyArrayOf guard exceptions (runtime)', () => {
+  it.each([
+    ['arrayOf', arrayOf],
+    ['nonEmptyArrayOf', nonEmptyArrayOf]
+  ] as const)(
+    '%s propagates element guard exceptions unchanged and stops validation immediately',
+    (_name, makePredicate) => {
+      const error = new Error('element guard exploded');
+      const calls: unknown[] = [];
+      const elementGuard = jest.fn((value: unknown): value is string => {
+        calls.push(value);
+        if (value === 'bad') {
+          throw error;
+        }
+        return isString(value);
+      });
+      const isValidArray = makePredicate(elementGuard);
+
+      let caught: unknown;
+      try {
+        isValidArray(['ok', 'bad', 'later']);
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBe(error);
+      expect(elementGuard).toHaveBeenCalledTimes(2);
+      expect(calls).toEqual(['ok', 'bad']);
+    }
+  );
+});
