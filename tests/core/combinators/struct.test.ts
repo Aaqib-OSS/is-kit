@@ -715,6 +715,74 @@ describe('struct', () => {
   });
 
   describe.each([false, true])(
+    'required guard exceptions with exact=%s',
+    (exact) => {
+      it.each([
+        ['required-only', false],
+        ['mixed required and optional', true]
+      ])(
+        'propagates the thrown error unchanged in a %s schema',
+        (_name, mixed) => {
+          const error = new Error('required guard failed');
+          const selected = { id: 1 };
+          const trace: string[] = [];
+          const field =
+            (name: string) =>
+            (value: unknown): value is number => {
+              trace.push(`guard:${name}`);
+              return isNumber(value);
+            };
+          const throwingGuard = jest.fn((_value: unknown): _value is never => {
+            trace.push('guard:second');
+            throw error;
+          });
+          const guard = struct(
+            {
+              ...(mixed ? { nickname: optionalKey(field('nickname')) } : {}),
+              first: field('first'),
+              second: throwingGuard,
+              third: field('third')
+            },
+            { exact }
+          );
+          const input: Record<string, unknown> = {};
+          for (const [key, value] of [
+            ['nickname', 0],
+            ['first', 1],
+            ['second', selected],
+            ['third', 3]
+          ] as const) {
+            Object.defineProperty(input, key, {
+              enumerable: true,
+              get() {
+                trace.push(`get:${key}`);
+                return value;
+              }
+            });
+          }
+
+          let thrown: unknown;
+          try {
+            guard(input);
+          } catch (caught) {
+            thrown = caught;
+          }
+
+          expect(thrown).toBe(error);
+          expect(throwingGuard).toHaveBeenCalledTimes(1);
+          expect(throwingGuard.mock.calls[0][0]).toBe(selected);
+          expect(trace).toEqual([
+            'get:first',
+            'guard:first',
+            'get:second',
+            'guard:second'
+          ]);
+        }
+      );
+    }
+  );
+
+  describe.each([false, true])(
     'conditional optionalKey fields with exact=%s',
     (exact) => {
       const makeGuard = (optionalMode: boolean) =>
