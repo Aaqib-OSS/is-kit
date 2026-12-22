@@ -236,9 +236,15 @@ export default function BestPracticesGuidePage() {
           .
         </Paragraph>
         <Paragraph>
-          Before migration, this predicate claims to identify a number. A
-          negative number is still a number, which makes the false branch
-          unsound.
+          See the{' '}
+          <TextLink
+            href={`${API_REFERENCE_PATHS.predicate}#narrowing-reference`}
+          >
+            narrowing reference
+          </TextLink>{' '}
+          for branch behavior. Before migration, this predicate claims to
+          identify a number. A negative number is still a number, which makes
+          the false branch unsound.
         </Paragraph>
         <CodeBlock code={falseBranchExample} language='ts' />
         <Paragraph>

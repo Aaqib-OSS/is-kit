@@ -84,18 +84,3 @@ If you need to reinitialize shadcn:
 ```bash
 pnpm --filter ./docs run shadcn:init
 ```
-
-## Example
-
-```tsx
-import { Button } from '@/components/ui/button';
-
-export default function Example() {
-  return (
-    <div className='space-x-2'>
-      <Button>Default</Button>
-      <Button variant='secondary'>Secondary</Button>
-    </div>
-  );
-}
-```
