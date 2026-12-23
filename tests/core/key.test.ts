@@ -284,6 +284,22 @@ describe('key: refineKey', () => {
     expect(calls).toBe(1);
   });
 
+  it('propagates refinement exceptions unchanged', () => {
+    const error = new Error('refinement failed');
+    const refinement = refineKey('name', () => {
+      throw error;
+    });
+
+    let thrown: unknown;
+    try {
+      refinement({ name: 'Ada' });
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
+  });
+
   it('uses normal property access for inherited properties', () => {
     const value = Object.create({ name: 'inherited' }) as {
       readonly name: unknown;
@@ -354,6 +370,22 @@ describe('key: refineDefinedKey', () => {
     expect(calls).toBe(0);
   });
 
+  it('propagates refinement exceptions unchanged', () => {
+    const error = new Error('refinement failed');
+    const refinement = refineDefinedKey('name', () => {
+      throw error;
+    });
+
+    let thrown: unknown;
+    try {
+      refinement({ name: 'Ada' });
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
+  });
+
   it('reads a defined property once and invokes the refinement once', () => {
     let reads = 0;
     let calls = 0;
@@ -412,6 +444,22 @@ describe('key: refineIndex', () => {
 
     expect(refinement(value)).toBe(false);
     expect(calls).toBe(0);
+  });
+
+  it('propagates refinement exceptions unchanged', () => {
+    const error = new Error('refinement failed');
+    const refinement = refineIndex(0, () => {
+      throw error;
+    });
+
+    let thrown: unknown;
+    try {
+      refinement(['Ada']);
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
   });
 
   it('rejects an inherited value at a sparse index', () => {
