@@ -286,9 +286,10 @@ describe('key: refineKey', () => {
 
   it('propagates refinement exceptions unchanged', () => {
     const error = new Error('refinement failed');
-    const refinement = refineKey('name', () => {
+    const callback = jest.fn(() => {
       throw error;
     });
+    const refinement = refineKey('name', callback);
 
     let thrown: unknown;
     try {
@@ -298,6 +299,8 @@ describe('key: refineKey', () => {
     }
 
     expect(thrown).toBe(error);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith('Ada');
   });
 
   it('uses normal property access for inherited properties', () => {
@@ -372,9 +375,10 @@ describe('key: refineDefinedKey', () => {
 
   it('propagates refinement exceptions unchanged', () => {
     const error = new Error('refinement failed');
-    const refinement = refineDefinedKey('name', () => {
+    const callback = jest.fn(() => {
       throw error;
     });
+    const refinement = refineDefinedKey('name', callback);
 
     let thrown: unknown;
     try {
@@ -384,6 +388,8 @@ describe('key: refineDefinedKey', () => {
     }
 
     expect(thrown).toBe(error);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith('Ada');
   });
 
   it('reads a defined property once and invokes the refinement once', () => {
@@ -448,9 +454,10 @@ describe('key: refineIndex', () => {
 
   it('propagates refinement exceptions unchanged', () => {
     const error = new Error('refinement failed');
-    const refinement = refineIndex(0, () => {
+    const callback = jest.fn(() => {
       throw error;
     });
+    const refinement = refineIndex(0, callback);
 
     let thrown: unknown;
     try {
@@ -460,6 +467,8 @@ describe('key: refineIndex', () => {
     }
 
     expect(thrown).toBe(error);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith('Ada');
   });
 
   it('rejects an inherited value at a sparse index', () => {
