@@ -82,6 +82,12 @@ export default function ArrayOfPage() {
             check; use <code>nonEmptyArrayOf</code> when an empty array should
             fail.
           </Paragraph>
+          <Paragraph>
+            If the element guard returns <code>false</code>, both{' '}
+            <code>arrayOf</code> and <code>nonEmptyArrayOf</code> return{' '}
+            <code>false</code>. If it throws, validation stops and the exception
+            propagates unchanged to the caller.
+          </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
       </Stack>

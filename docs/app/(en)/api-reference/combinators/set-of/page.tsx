@@ -60,6 +60,11 @@ export default function SetOfPage() {
             after the first value that fails the guard — later values are not
             evaluated. An empty set passes because there is nothing to check.
           </Paragraph>
+          <Paragraph>
+            If the value guard returns <code>false</code>, <code>setOf</code>{' '}
+            returns <code>false</code>. If it throws, validation stops and the
+            exception propagates unchanged to the caller.
+          </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
       </Stack>

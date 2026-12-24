@@ -81,6 +81,12 @@ export default function MapOfPage() {
             guard for that entry. Evaluation stops after the first failing key
             or value, so later entries are not evaluated.
           </Paragraph>
+          <Paragraph>
+            If either guard returns <code>false</code>, <code>mapOf</code>{' '}
+            returns <code>false</code>. If either guard throws, validation stops
+            and the exception propagates unchanged to the caller. If the key
+            guard throws, the value guard never runs for that entry.
+          </Paragraph>
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
       </Stack>
