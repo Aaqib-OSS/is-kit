@@ -284,6 +284,25 @@ describe('key: refineKey', () => {
     expect(calls).toBe(1);
   });
 
+  it('propagates refinement exceptions unchanged', () => {
+    const error = new Error('refinement failed');
+    const callback = jest.fn(() => {
+      throw error;
+    });
+    const refinement = refineKey('name', callback);
+
+    let thrown: unknown;
+    try {
+      refinement({ name: 'Ada' });
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith('Ada');
+  });
+
   it('uses normal property access for inherited properties', () => {
     const value = Object.create({ name: 'inherited' }) as {
       readonly name: unknown;
@@ -354,6 +373,25 @@ describe('key: refineDefinedKey', () => {
     expect(calls).toBe(0);
   });
 
+  it('propagates refinement exceptions unchanged', () => {
+    const error = new Error('refinement failed');
+    const callback = jest.fn(() => {
+      throw error;
+    });
+    const refinement = refineDefinedKey('name', callback);
+
+    let thrown: unknown;
+    try {
+      refinement({ name: 'Ada' });
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith('Ada');
+  });
+
   it('reads a defined property once and invokes the refinement once', () => {
     let reads = 0;
     let calls = 0;
@@ -412,6 +450,25 @@ describe('key: refineIndex', () => {
 
     expect(refinement(value)).toBe(false);
     expect(calls).toBe(0);
+  });
+
+  it('propagates refinement exceptions unchanged', () => {
+    const error = new Error('refinement failed');
+    const callback = jest.fn(() => {
+      throw error;
+    });
+    const refinement = refineIndex(0, callback);
+
+    let thrown: unknown;
+    try {
+      refinement(['Ada']);
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBe(error);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith('Ada');
   });
 
   it('rejects an inherited value at a sparse index', () => {
