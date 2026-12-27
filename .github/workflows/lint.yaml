@@ -11,7 +11,19 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Setup project
         uses: ./.github/actions/setup-project
       - name: Run lint
         run: mise run lint
+      - name: Build docs when docs inputs change
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed_files="$(git diff --name-only "$BASE_SHA" HEAD)"
+          if printf '%s\n' "$changed_files" | grep -E '^(docs/|src/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|tsdown\.config\.mts$|mise\.toml$|\.npmrc$|\.github/workflows/lint\.yaml$)'; then
+            pnpm --dir docs build
+          else
+            echo "No documentation build inputs changed."
+          fi
