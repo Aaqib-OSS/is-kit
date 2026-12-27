@@ -8,6 +8,304 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/) and [Sem
 
 ## [Unreleased]
 
+## [v1.18.2] - 2026-12-27
+
+This release focuses on more accurate type inference, consistent runtime behavior, broader TypeScript compatibility, and a stronger foundation for reliable validation. 🚀
+
+We've also received many wonderful contributions from the community since v1.18.1!
+
+### 🛡️ More Accurate Conditional Schema Inference
+
+When building a schema dynamically, a field can be either required or optional depending on a condition.
+
+```ts
+const user = struct({
+  name: isString,
+  nickname: condition ? optionalKey(isString) : isString
+});
+```
+
+Previously, TypeScript could infer `nickname` as required, even though the runtime schema might accept an object without it.
+
+With v1.18.2, the inferred type correctly accounts for both possibilities.
+
+```ts
+type User = Readonly<{
+  name: string;
+  nickname?: string;
+}>;
+```
+
+The runtime behavior remains unchanged.
+
+This improvement brings the inferred schema type closer to what is-kit actually validates, especially when constructing reusable and dynamic schemas.
+
+https://github.com/necoz-oss/is-kit/pull/603
+
+### 🔧 More Consistent Boolean Results
+
+Validation functions should return actual booleans.
+
+We've improved the runtime consistency of the following helpers:
+
+- `nullable()`
+- `nonNull()`
+- `nullish()`
+- `optional()`
+- `required()`
+- `predicateToRefine()`
+
+Even when a JavaScript callback unexpectedly returns a truthy or falsy non-boolean value, these wrappers now return `true` or `false`.
+
+Existing short-circuiting behavior is preserved.
+
+Thanks to @AlirezaFereydoni for helping us make these contracts more consistent!
+
+https://github.com/necoz-oss/is-kit/pull/629
+
+### 🌍 Better Cross-Realm Compatibility
+
+JavaScript objects can originate from different realms, such as browser iframes or Node.js VM contexts.
+
+Previously, `discriminatedUnionWithFallback()` could reject an otherwise valid plain-object fallback payload because its prototype belonged to another realm.
+
+We've improved this behavior while retaining checks against unsupported custom prototypes, inherited fields, accessors, and methods.
+
+Thanks to @AlirezaFereydoni for improving compatibility across JavaScript environments!
+
+https://github.com/necoz-oss/is-kit/pull/630
+
+### 💙 Expanded TypeScript 7.1 Compatibility Coverage
+
+is-kit continues to evolve alongside TypeScript.
+
+We've expanded our compatibility matrix to include TypeScript 7.1 and strengthened regression tests against the public declarations of the packed library.
+
+The compatibility tests cover important contracts such as:
+
+- Guard and Check composition.
+- Successful output inference.
+- Schema inference.
+- Public callable compatibility.
+- Existing control-flow narrowing.
+
+We've also expanded our TypeScript Compiler API guide to demonstrate how TypeScript's AST guards can be composed with is-kit.
+
+Small guards. Powerful composition. Even when working with TypeScript itself!
+
+https://github.com/necoz-oss/is-kit/pull/601
+
+https://github.com/necoz-oss/is-kit/pull/622
+
+### 📦 Stronger Tree-Shaking Guarantees
+
+In v1.18.1, we significantly reduced the amount of unused initialization code retained in consumer bundles.
+
+In this release, we've focused on protecting those improvements.
+
+We've expanded our bundle-size benchmarking infrastructure to compare published versions of is-kit across different bundlers and representative usage patterns.
+
+We've also strengthened regression coverage for:
+
+- PURE annotation preservation in packed ESM and CommonJS artifacts.
+- Elimination of unused guard initializers.
+- Intrinsic capture behavior for retained guards.
+- Preservation of observable argument side effects.
+- Factories that may throw during construction.
+
+Performance improvements are valuable, but they should never come at the expense of correctness.
+
+Thanks to @naheel0 for helping us protect these guarantees!
+
+https://github.com/necoz-oss/is-kit/pull/607
+
+https://github.com/necoz-oss/is-kit/pull/662
+
+### 🤝 Better Standard Schema Interoperability
+
+Since joining Standard Schema, we've continued exploring how is-kit can work alongside other validation libraries.
+
+Our documentation now includes more practical examples of working with:
+
+- is-kit
+- Zod
+- Valibot
+- ArkType
+
+The new guide demonstrates successful validation, nested validation failures, issue paths, and differences in returned object identity.
+
+We've also documented safe reverse interoperability, including how to consume Standard Schema validators without incorrectly treating every validator as a two-sided TypeScript Guard.
+
+Executable documentation tests help keep these examples accurate as the ecosystem evolves.
+
+Thanks to @naheel0 and @kanishk-dodeja for helping us build better connections across the validation ecosystem!
+
+https://github.com/necoz-oss/is-kit/pull/610
+
+https://github.com/necoz-oss/is-kit/pull/643
+
+https://github.com/necoz-oss/is-kit/pull/655
+
+https://github.com/necoz-oss/is-kit/pull/659
+
+### 📚 Clearer Documentation, Better Accessibility
+
+Understanding a validation library should be just as approachable as using it.
+
+We've expanded our documentation around:
+
+- Guard and Check narrowing behavior.
+- TypeScript errors when composing guards.
+- Callable compatibility and custom adapters.
+- Collection validation and overridden iterators.
+- Exception propagation during validation.
+
+Our documentation website has also received several accessibility and usability improvements, including better color contrast, reduced-motion support, and clearer feedback when copying code examples fails.
+
+Thanks to @Riyanshverma, @chenxiaokeng666-prog, @akysil, @ezherulutas, and @AlirezaFereydoni for making is-kit more approachable!
+
+### 🧪 Small Tests, Stronger Guarantees
+
+A large part of this release comes from community-driven regression tests.
+
+Together, we've strengthened coverage for:
+
+- `equalsKey()` and its `Object.is` equality semantics.
+- `isPromiseLike()` runtime behavior.
+- Discriminated union branch invocation.
+- Exception propagation in collection and struct validators.
+- Property refinement callback invocation and exceptions.
+- `safeJsonParse()` guard invocation counts and decoded object identity.
+
+These tests protect small but important guarantees that developers depend on.
+
+We've also introduced Dependabot configuration for documentation dependencies, workspace tooling, and GitHub Actions to support ongoing maintenance.
+
+Every regression test helps us build a more reliable foundation for the future.
+
+### 🐈 Looking Ahead to v2
+
+We're currently preparing the next major version of is-kit.
+
+One of our main goals is to make the distinction between two-sided Guards and success-only Checks more consistent throughout the library.
+
+We're carefully reviewing existing contracts, composition behavior, migration ergonomics, and the limitations of TypeScript's type system.
+
+However, these planned breaking changes are not part of v1.18.2.
+
+Guards remain the foundation of is-kit, and we want to preserve the simplicity and composability that make the library useful.
+
+You can follow the ongoing design discussion here:
+
+https://github.com/necoz-oss/is-kit/issues/591
+
+### 💚 Thank You, Contributors!
+
+A big thank you to everyone who contributed to this release!
+
+- **[@Riyanshverma](https://github.com/Riyanshverma)** — composition documentation, narrowing guidance, and tuple regression tests.
+- **[@ezherulutas](https://github.com/ezherulutas)** — equality, PromiseLike, discriminated union tests, and copy-button feedback.
+- **[@chenxiaokeng666-prog](https://github.com/chenxiaokeng666-prog)** — collection validation documentation.
+- **[@briandicky09](https://github.com/briandicky09)** — Map guard exception coverage.
+- **[@AlirezaFereydoni](https://github.com/AlirezaFereydoni)** — runtime fixes, cross-realm compatibility, accessibility improvements, and internal cleanup.
+- **[@naheel0](https://github.com/naheel0)** — Standard Schema interoperability, packed artifact regression tests, and dependency maintenance.
+- **[@Aarpit688](https://github.com/Aarpit688)** — Set guard exception coverage.
+- **[@shreyanshverma7](https://github.com/shreyanshverma7)** — array and struct guard exception coverage.
+- **[@Arjun2066](https://github.com/Arjun2066)** — property refinement regression tests.
+- **[@akysil](https://github.com/akysil)** — collection exception propagation documentation.
+- **[@kanishk-dodeja](https://github.com/kanishk-dodeja)** — nested Standard Schema validation examples.
+- **[@sreevatsa33](https://github.com/sreevatsa33)** — safeJsonParse invocation and decoded-value regression tests.
+
+And to everyone who has starred is-kit, reported an issue, shared an idea, or simply tried the library — thank you so much!!!
+
+We recently reached **300 GitHub Stars** together! ⭐🎉
+
+It's wonderful to see so many developers helping a small library grow, one contribution at a time.
+
+Happy Type Guarding! 😸💚🐈
+
+### Fixed
+
+- preserve optionality in conditional struct field inference by @nyaomaru in [#603](https://github.com/necoz-oss/is-kit/pull/603)
+  - Why: Fix `struct()` inference so a field that may be absent at runtime is not inferred as unconditionally required when the schema is built from a mixed `optionalKey()` / Guard union.
+- show and announce copy failures in the code copy button by @ezherulutas in [#625](https://github.com/necoz-oss/is-kit/pull/625)
+  - Why: The documentation site's code copy button currently silently handles clipboard write failures. Users should receive clear feedback when copying fails and be able to retry.
+- coerce nullish and predicateToRefine results to boolean by @AlirezaFereydoni in [#629](https://github.com/necoz-oss/is-kit/pull/629)
+- dim muted-foreground token by @AlirezaFereydoni in [#632](https://github.com/necoz-oss/is-kit/pull/632)
+- remove unused Button with invisible focus label by @AlirezaFereydoni in [#634](https://github.com/necoz-oss/is-kit/pull/634)
+- honor prefers-reduced-motion by @AlirezaFereydoni in [#635](https://github.com/necoz-oss/is-kit/pull/635)
+- use border token for default borders by @AlirezaFereydoni in [#636](https://github.com/necoz-oss/is-kit/pull/636)
+  - Why: , *::before, *::after { border-color: rgb(var(--primary)); }` forced every default border to `--primary`, so editing `--border` had no effect.
+- drop dead background classes from code block by @AlirezaFereydoni in [#640](https://github.com/necoz-oss/is-kit/pull/640)
+- remove unused failing color tokens by @AlirezaFereydoni in [#633](https://github.com/necoz-oss/is-kit/pull/633)
+  - Why: Remove unused `:root` color tokens whose pairs fail WCAG contrast, plus an unmapped hover token. `--destructive` stays, because the copy button uses it.
+- accept cross-realm plain objects as fallback payloads by @AlirezaFereydoni in [#630](https://github.com/necoz-oss/is-kit/pull/630)
+
+### Changed
+
+- remove unused label, card parts and dark theme by @AlirezaFereydoni in [#638](https://github.com/necoz-oss/is-kit/pull/638)
+  - Why: Problem.** Several shadcn-generated pieces were never used. They add maintenance surface, a dependency, and a second set of colour tokens that can drift from `:root`.
+- remove unused tab auto-advance by @AlirezaFereydoni in [#639](https://github.com/necoz-oss/is-kit/pull/639)
+- remove unused object tag constants by @AlirezaFereydoni in [#641](https://github.com/necoz-oss/is-kit/pull/641)
+
+### Docs
+
+- 1.18.1 by @github-actions[bot] in [#599](https://github.com/necoz-oss/is-kit/pull/599)
+- explain guard composition TypeScript errors by @Riyanshverma in [#604](https://github.com/necoz-oss/is-kit/pull/604)
+- clarify callable compatibility and custom adapter limitations by @nyaomaru in [#606](https://github.com/necoz-oss/is-kit/pull/606)
+- document safe reverse Standard Schema interoperability by @nyaomaru in [#610](https://github.com/necoz-oss/is-kit/pull/610)
+- clarify collection guard behavior with overridden iterators by @chenxiaokeng666-prog in [#620](https://github.com/necoz-oss/is-kit/pull/620)
+- demonstrate TypeScript 7.1 AST guard composition by @nyaomaru in [#622](https://github.com/necoz-oss/is-kit/pull/622)
+- add Guard and Check narrowing reference by @Riyanshverma in [#624](https://github.com/necoz-oss/is-kit/pull/624)
+- add Standard Schema adapter conformance checklist by @naheel0 in [#643](https://github.com/necoz-oss/is-kit/pull/643)
+- clarify exception propagation in collection guards by @akysil in [#653](https://github.com/necoz-oss/is-kit/pull/653)
+- show nested Standard Schema validation results by @kanishk-dodeja in [#655](https://github.com/necoz-oss/is-kit/pull/655)
+- include ArkType in Standard Schema comparison by @naheel0 in [#659](https://github.com/necoz-oss/is-kit/pull/659)
+
+### Test
+
+- add TypeScript 7.1 to the compatibility matrix by @nyaomaru in [#601](https://github.com/necoz-oss/is-kit/pull/601)
+- bench: expand tree-shaking benchmarks across bundlers by @nyaomaru in [#607](https://github.com/necoz-oss/is-kit/pull/607)
+- cover tupleOf element guard exceptions by @Riyanshverma in [#608](https://github.com/necoz-oss/is-kit/pull/608)
+- verify equalsKey uses Object.is semantics by @ezherulutas in [#617](https://github.com/necoz-oss/is-kit/pull/617)
+- cover isPromiseLike runtime contract by @ezherulutas in [#621](https://github.com/necoz-oss/is-kit/pull/621)
+- pin discriminatedUnion branch invocation by @ezherulutas in [#623](https://github.com/necoz-oss/is-kit/pull/623)
+- verify guard exceptions propagate unchanged by @briandicky09 in [#626](https://github.com/necoz-oss/is-kit/pull/626)
+- verify value guard exceptions propagate unchanged by @Aarpit688 in [#649](https://github.com/necoz-oss/is-kit/pull/649)
+- verify guard exceptions propagate unchanged by @shreyanshverma7 in [#650](https://github.com/necoz-oss/is-kit/pull/650)
+- verify required guard exceptions propagate unchanged by @shreyanshverma7 in [#651](https://github.com/necoz-oss/is-kit/pull/651)
+- verify property refinement exceptions propagate by @Arjun2066 in [#652](https://github.com/necoz-oss/is-kit/pull/652)
+- verify PURE annotation preservation in packed artifacts by @naheel0 in [#662](https://github.com/necoz-oss/is-kit/pull/662)
+- Test/safe json parse guard invocation by @sreevatsa33 in [#667](https://github.com/necoz-oss/is-kit/pull/667)
+
+### Chore
+
+- configure Dependabot for docs and actions by @naheel0 in [#663](https://github.com/necoz-oss/is-kit/pull/663)
+- bump actions/checkout from 6 to 7 by @dependabot[bot] in [#668](https://github.com/necoz-oss/is-kit/pull/668)
+- bump pnpm/action-setup from 4 to 6 by @dependabot[bot] in [#669](https://github.com/necoz-oss/is-kit/pull/669)
+- bump actions/github-script from 8 to 9 by @dependabot[bot] in [#670](https://github.com/necoz-oss/is-kit/pull/670)
+- bump the docs-site group with 9 updates by @dependabot[bot] in [#671](https://github.com/necoz-oss/is-kit/pull/671)
+- bump the workspace-tooling group across 1 directory with 5 updates by @dependabot[bot] in [#672](https://github.com/necoz-oss/is-kit/pull/672)
+- Release: 1.18.2 by @github-actions[bot] in [#674](https://github.com/necoz-oss/is-kit/pull/674)
+
+### New Contributors
+
+* @Riyanshverma made their first contribution in https://github.com/necoz-oss/is-kit/pull/604
+* @ezherulutas made their first contribution in https://github.com/necoz-oss/is-kit/pull/617
+* @chenxiaokeng666-prog made their first contribution in https://github.com/necoz-oss/is-kit/pull/620
+* @briandicky09 made their first contribution in https://github.com/necoz-oss/is-kit/pull/626
+* @AlirezaFereydoni made their first contribution in https://github.com/necoz-oss/is-kit/pull/629
+* @Aarpit688 made their first contribution in https://github.com/necoz-oss/is-kit/pull/649
+* @shreyanshverma7 made their first contribution in https://github.com/necoz-oss/is-kit/pull/650
+* @Arjun2066 made their first contribution in https://github.com/necoz-oss/is-kit/pull/652
+* @akysil made their first contribution in https://github.com/necoz-oss/is-kit/pull/653
+* @kanishk-dodeja made their first contribution in https://github.com/necoz-oss/is-kit/pull/655
+* @sreevatsa33 made their first contribution in https://github.com/necoz-oss/is-kit/pull/667
+* @dependabot[bot] made their first contribution in https://github.com/necoz-oss/is-kit/pull/668
+
+[v1.18.2]: https://github.com/necoz-oss/is-kit/compare/v1.18.1...v1.18.2
+**Full Changelog**: https://github.com/necoz-oss/is-kit/compare/v1.18.1...v1.18.2
+
 ## [v1.18.1] - 2026-12-18
 
 This release focuses on making is-kit lighter in production, improving type safety, and clarifying the guarantees behind runtime validation 🚀
@@ -3637,7 +3935,7 @@ if (isGuestOrTrial(input)) {
 - Merge pull request #39 from nyaomaru/chore/update-CHANGELOG (#39)
 - update CHANGELOG (#39)
 
-[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.18.1...HEAD
+[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.18.2...HEAD
 [v1.0.5]: https://github.com/necoz-oss/is-kit/compare/v1.0.4...v1.0.5
 
 ## [1.0.4] - 2025-10-25
