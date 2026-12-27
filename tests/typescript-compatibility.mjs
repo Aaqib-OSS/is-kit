@@ -74,8 +74,9 @@ const declarationProjects = () => {
     'utf8'
   );
 
-  // Both public resolution modes select index.d.ts. Give the packed .d.mts
-  // bundle a package name so it can also be tested through package resolution.
+  // Public ESM and CJS consumers exercise their respective conditional
+  // declaration exports. The separately named bundle also tests .d.mts
+  // declarations through package resolution.
   const esmBundle = join(
     consumerDirectory,
     'node_modules',
