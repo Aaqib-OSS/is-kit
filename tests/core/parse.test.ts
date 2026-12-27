@@ -251,14 +251,67 @@ describe('safeJsonParse', () => {
     });
   });
 
-  it('returns valid=false for invalid JSON syntax', () => {
-    expect(safeJsonParse('{"id":', isUser)).toEqual({ valid: false });
+  it('returns valid=false for invalid JSON syntax without invoking the guard', () => {
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
+
+    expect(safeJsonParse('{"id":', guard)).toEqual({ valid: false });
+    expect(calls).toHaveLength(0);
   });
 
   it('returns valid=false when the decoded value fails the guard', () => {
-    expect(safeJsonParse('{"id":1,"name":"Ada"}', isUser)).toEqual({
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
+
+    expect(safeJsonParse('{"id":1,"name":"Ada"}', guard)).toEqual({
       valid: false
     });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual({ id: 1, name: 'Ada' });
+  });
+
+  it('invokes the guard exactly once with the decoded value', () => {
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
+    const source = '{"id":"1","name":"Ada"}';
+    const decoded = { id: '1', name: 'Ada' };
+
+    const result = safeJsonParse(source, guard);
+
+    expect(result).toEqual({ valid: true, value: decoded });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual(decoded);
+    expect(calls[0]).not.toBe(source);
+
+    if (result.valid) {
+      expect(result.value).toBe(calls[0]);
+    }
+  });
+
+  it('returns the exact decoded object reference received by the guard', () => {
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
+
+    const result = safeJsonParse('{"id":"1","name":"Ada"}', guard);
+
+    expect(result.valid).toBe(true);
+    expect(calls).toHaveLength(1);
+
+    if (result.valid) {
+      expect(result.value).toBe(calls[0]);
+    }
   });
 
   it('does not coerce decoded values', () => {
