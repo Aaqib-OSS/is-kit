@@ -185,7 +185,44 @@ const assertInteropGuarantees = async () => {
   });
 };
 
+const assertPinnedValidatorVersions = () => {
+  const docsPackage = JSON.parse(
+    readFileSync(resolve(docsRoot, 'package.json'), 'utf8')
+  );
+  const versions = {
+    ArkType: docsPackage.devDependencies.arktype,
+    Valibot: docsPackage.devDependencies.valibot,
+    Zod: docsPackage.devDependencies.zod
+  };
+  const guideSource = readFileSync(
+    resolve(
+      docsRoot,
+      'app/(en)/guides/use-standard-schema-validators/page.tsx'
+    ),
+    'utf8'
+  );
+  for (const [name, version] of Object.entries(versions)) {
+    assert.match(
+      version,
+      /^\d+\.\d+\.\d+$/,
+      `${name} must stay pinned to an exact version for reproducible examples`
+    );
+    const matches = [
+      ...guideSource.matchAll(new RegExp(`${name} (\\d+\\.\\d+\\.\\d+)`, 'g'))
+    ];
+    assert.ok(matches.length > 0, `Guide must document the ${name} version`);
+    for (const match of matches) {
+      assert.equal(
+        match[1],
+        version,
+        `Guide must show ${name} ${version}; update the page with any validator upgrade`
+      );
+    }
+  }
+};
+
 const assertNestedValidationResults = async () => {
+  assertPinnedValidatorVersions();
   const [kit, arktype, z, v] = await Promise.all([
     import('is-kit'),
     import('arktype'),

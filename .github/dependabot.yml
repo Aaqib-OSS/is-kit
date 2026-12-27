@@ -1,0 +1,79 @@
+version: 2
+
+updates:
+  # WHY: The repository root owns pnpm-workspace.yaml and pnpm-lock.yaml, so a
+  # single root npm entry covers both the root package and docs/package.json.
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+    groups:
+      docs-site:
+        patterns:
+          - 'next'
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+          - 'tailwindcss'
+          - '@tailwindcss/postcss'
+          - 'postcss'
+          - 'lucide-react'
+          - 'prism-react-renderer'
+          - 'class-variance-authority'
+          - 'clsx'
+          - 'tailwind-merge'
+        update-types:
+          - 'minor'
+          - 'patch'
+      # WHY: The Standard Schema guide records version-specific behavior and
+      # displayed versions; docs tests verify both when these pins change.
+      standard-schema-validators:
+        patterns:
+          - 'zod'
+          - 'valibot'
+          - 'arktype'
+        update-types:
+          - 'minor'
+          - 'patch'
+      workspace-tooling:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'next'
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+          - 'tailwindcss'
+          - '@tailwindcss/postcss'
+          - 'postcss'
+          - 'lucide-react'
+          - 'prism-react-renderer'
+          - 'class-variance-authority'
+          - 'clsx'
+          - 'tailwind-merge'
+          - 'zod'
+          - 'valibot'
+          - 'arktype'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'monthly'
+    open-pull-requests-limit: 3
+    labels:
+      - 'dependencies'
+    groups:
+      actions:
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
