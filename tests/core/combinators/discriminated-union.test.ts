@@ -475,7 +475,10 @@ describe('discriminatedUnion', () => {
       new Date(),
       [1, 2],
       () => undefined,
-      new (class Payload {})()
+      new (class Payload {})(),
+      runInNewContext(
+        'Object.assign(Object.create({ inherited: true }), { message: "unsupported" })'
+      )
     ];
 
     for (const payload of nonPlainPayloads) {
