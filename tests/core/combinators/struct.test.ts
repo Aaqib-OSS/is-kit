@@ -391,6 +391,20 @@ describe('struct', () => {
     ).toBe(false);
   });
 
+  it('validates nested objects created in another realm', () => {
+    const address = runInNewContext('({ city: "Tokyo", zip: "100-0001" })');
+    const user = struct({
+      address: struct({ city: isString, zip: isString })
+    });
+
+    expect(user({ address })).toBe(true);
+    expect(
+      user({
+        address: runInNewContext('({ city: "Tokyo", zip: 1000001 })')
+      })
+    ).toBe(false);
+  });
+
   it('allows optional keys to be absent', () => {
     const guard = struct({
       id: isString,
