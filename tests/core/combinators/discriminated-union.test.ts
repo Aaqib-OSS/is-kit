@@ -442,6 +442,34 @@ describe('discriminatedUnion', () => {
     }
   );
 
+  it('leaves nested fallback validation to downstream guards', () => {
+    const payloads = [
+      { profile: new Date() },
+      {
+        profile: Object.assign(Object.create({ inherited: true }), {
+          name: 'Ada'
+        })
+      }
+    ] as unknown as Array<Record<PropertyKey, unknown>>;
+
+    const nestedGuard = struct({
+      profile: struct({ name: isString })
+    });
+
+    for (const payload of payloads) {
+      const classifyEvent = classifyProfileFallback(() => payload);
+      const result = classifyEvent({ kind: 'hover' });
+
+      // The fallback decoder validates the top-level payload only.
+      expect(result.valid).toBe(true);
+
+      // Nested struct validation is a separate downstream responsibility.
+      if (result.valid) {
+        expect(nestedGuard(result.value)).toBe(false);
+      }
+    }
+  });
+
   it('rejects non-plain fallback payloads', () => {
     const nonPlainPayloads = [
       new Date(),
