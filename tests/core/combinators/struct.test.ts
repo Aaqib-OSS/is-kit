@@ -405,6 +405,30 @@ describe('struct', () => {
     ).toBe(false);
   });
 
+  it('validates mixed-realm nested object hierarchies', () => {
+    const foreignAddress = runInNewContext(
+      '({ city: "Tokyo", zip: "100-0001" })'
+    );
+    const foreignProfile = runInNewContext('({ address })', {
+      address: foreignAddress
+    });
+    const hostHierarchy = { profile: foreignProfile };
+
+    const hostAddress = { city: 'Oslo', zip: '0001' };
+    const foreignHierarchy = runInNewContext('({ profile: hostProfile })', {
+      hostProfile: { address: hostAddress }
+    });
+
+    const guard = struct({
+      profile: struct({
+        address: struct({ city: isString, zip: isString })
+      })
+    });
+
+    expect(guard(hostHierarchy)).toBe(true);
+    expect(guard(foreignHierarchy)).toBe(true);
+  });
+
   it('allows optional keys to be absent', () => {
     const guard = struct({
       id: isString,
