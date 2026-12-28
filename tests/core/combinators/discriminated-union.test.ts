@@ -1,6 +1,7 @@
 import {
   discriminatedUnion,
   discriminatedUnionWithFallback,
+  struct,
   typedStruct
 } from '@/core/combinators';
 import { isNumber, isString } from '@/core/primitive';
@@ -24,6 +25,29 @@ describe('discriminatedUnion', () => {
       delta: isNumber
     })
   });
+
+  const classifyProfileFallback = (
+    create: (
+      input: unknown,
+      discriminant: string | number | symbol | boolean
+    ) => Record<PropertyKey, unknown> | undefined
+  ) =>
+    discriminatedUnionWithFallback<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      {
+        click: typedStruct<ClickEvent>()({
+          kind: (value): value is 'click' => value === 'click',
+          x: isNumber,
+          y: isNumber
+        }),
+        scroll: typedStruct<ScrollEvent>()({
+          kind: (value): value is 'scroll' => value === 'scroll',
+          delta: isNumber
+        })
+      },
+      { tag: 'unknown', create }
+    );
 
   it('delegates to the guard for the input discriminant', () => {
     expect(isEvent({ kind: 'click', x: 12, y: 24 })).toBe(true);
@@ -355,6 +379,30 @@ describe('discriminatedUnion', () => {
     });
   });
 
+  it('validates nested fallback payloads across mixed realms', () => {
+    const hostProfile = { name: 'Ada' };
+    const foreignProfile = runInNewContext('({ name: "Ada" })');
+    const payloads = [
+      runInNewContext('({ profile: { name: "Ada" } })'),
+      runInNewContext('({ profile: hostProfile })', { hostProfile }),
+      { profile: foreignProfile }
+    ] as unknown as Array<Record<PropertyKey, unknown>>;
+
+    const nestedGuard = struct({
+      profile: struct({ name: isString })
+    });
+
+    for (const payload of payloads) {
+      const classifyEvent = classifyProfileFallback(() => payload);
+      const result = classifyEvent({ kind: 'hover' });
+
+      expect(result.valid).toBe(true);
+      if (result.valid) {
+        expect(nestedGuard(result.value)).toBe(true);
+      }
+    }
+  });
+
   it.each([
     ['adds a field', 'Object.prototype.message = "unsupported"'],
     [
@@ -394,12 +442,43 @@ describe('discriminatedUnion', () => {
     }
   );
 
+  it('leaves nested fallback validation to downstream guards', () => {
+    const payloads = [
+      { profile: new Date() },
+      {
+        profile: Object.assign(Object.create({ inherited: true }), {
+          name: 'Ada'
+        })
+      }
+    ] as unknown as Array<Record<PropertyKey, unknown>>;
+
+    const nestedGuard = struct({
+      profile: struct({ name: isString })
+    });
+
+    for (const payload of payloads) {
+      const classifyEvent = classifyProfileFallback(() => payload);
+      const result = classifyEvent({ kind: 'hover' });
+
+      // The fallback decoder validates the top-level payload only.
+      expect(result.valid).toBe(true);
+
+      // Nested struct validation is a separate downstream responsibility.
+      if (result.valid) {
+        expect(nestedGuard(result.value)).toBe(false);
+      }
+    }
+  });
+
   it('rejects non-plain fallback payloads', () => {
     const nonPlainPayloads = [
       new Date(),
       [1, 2],
       () => undefined,
-      new (class Payload {})()
+      new (class Payload {})(),
+      runInNewContext(
+        'Object.assign(Object.create({ inherited: true }), { message: "unsupported" })'
+      )
     ];
 
     for (const payload of nonPlainPayloads) {
