@@ -103,6 +103,7 @@ export function printTable(results) {
     for (const row of results.comparison) {
       console.log(
         `${row.bundler.padEnd(8)} ${row.fixture.padEnd(22)} ` +
+          `${row.baselineArtifact} -> ${row.candidateArtifact}  ` +
           `${row.minBefore} -> ${row.minAfter} (${row.minDelta}, ${row.minPercent}%)  ` +
           `gzip ${row.gzipBefore} -> ${row.gzipAfter} (${row.gzipDelta}, ${row.gzipPercent}%)`
       );

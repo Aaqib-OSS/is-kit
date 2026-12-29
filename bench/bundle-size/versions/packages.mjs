@@ -6,20 +6,63 @@ import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
+  realpathSync,
   readFileSync,
   rmSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 
-const run = (command, argsList, cwd, env = process.env) =>
-  execFileSync(command, argsList, {
-    cwd,
-    env,
-    stdio: 'pipe',
-    encoding: 'utf8'
-  });
+function cliPathForCommand(candidate) {
+  let resolved = resolve(candidate);
+  try {
+    resolved = realpathSync(candidate);
+  } catch {
+    // Windows command shims are text files; inspect their adjacent npm install.
+  }
+  const possibleCliPaths = [
+    resolved,
+    join(dirname(resolved), 'node_modules/npm/bin/npm-cli.js'),
+    join(dirname(dirname(resolved)), 'lib/node_modules/npm/bin/npm-cli.js'),
+    join(dirname(dirname(resolved)), 'share/nodejs/npm/bin/npm-cli.js')
+  ];
+  return possibleCliPaths.find(
+    (cliPath) => existsSync(cliPath) && cliPath.endsWith('.js')
+  );
+}
+
+function npmCliPath() {
+  const pathEntries = (process.env.PATH ?? '').split(delimiter);
+  const commandNames =
+    process.platform === 'win32' ? ['npm.cmd', 'npm.exe', 'npm'] : ['npm'];
+  for (const entry of pathEntries) {
+    for (const name of commandNames) {
+      const candidate = join(entry, name);
+      if (!existsSync(candidate)) continue;
+      const cliPath = cliPathForCommand(candidate);
+      if (cliPath) return cliPath;
+    }
+  }
+  throw new Error('Could not locate npm-cli.js on PATH');
+}
+
+const runNpm = (argsList, cwd, env = process.env) => {
+  try {
+    return execFileSync(process.execPath, [npmCliPath(), ...argsList], {
+      cwd,
+      env,
+      stdio: 'pipe',
+      encoding: 'utf8'
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `npm ${argsList.map((arg) => JSON.stringify(arg)).join(' ')} failed: ${message}`,
+      { cause: error }
+    );
+  }
+};
 
 /**
  * Create a temporary directory, run `fn`, and always remove the directory.
@@ -57,8 +100,7 @@ export const sha256File = (path) =>
 
 export function packPublished(version, destDir) {
   try {
-    const out = run(
-      'npm',
+    const out = runNpm(
       ['pack', `is-kit@${version}`, '--pack-destination', destDir],
       destDir
     );
@@ -73,27 +115,34 @@ export function packPublished(version, destDir) {
   }
 }
 
+/** Pack a local package directory without passing arguments through a shell. */
+export function packLocalDirectory(sourceDir, destDir) {
+  const out = runNpm(
+    ['pack', sourceDir, '--pack-destination', destDir],
+    sourceDir
+  );
+  const name = out.trim().split(/\r?\n/).filter(Boolean).at(-1);
+  if (!name) throw new Error(`npm pack produced no tarball for ${sourceDir}`);
+  return join(destDir, name);
+}
+
 export function installTarball(tarball, consumer) {
   writeFileSync(
     join(consumer, 'package.json'),
     JSON.stringify({ private: true, type: 'module' })
   );
-  run(
-    'npm',
+  runNpm(
     [
       'install',
       '--ignore-scripts',
       '--no-audit',
       '--no-fund',
+      '--offline',
       '--package-lock=false',
       tarball
     ],
     consumer
   );
-}
-
-function tarballId(tarballPath) {
-  return basename(tarballPath).replace(/\.tgz$/, '');
 }
 
 function resolvePublished(version, packRoot, pack) {
@@ -112,7 +161,7 @@ function resolveLocalTarball(tarballPath) {
   const abs = resolve(tarballPath);
   if (!existsSync(abs)) throw new Error(`Missing tarball ${abs}`);
   return {
-    id: tarballId(abs),
+    id: basename(abs).replace(/\.tgz$/, ''),
     source: 'local-tarball',
     requestedVersion: null,
     requestedTarball: tarballPath,
@@ -124,10 +173,18 @@ function resolveLocalTarball(tarballPath) {
 function rememberId(ids, pkg) {
   if (ids.has(pkg.id)) {
     throw new Error(
-      `Ambiguous package identifier ${pkg.id}; use distinct versions or tarball names`
+      `Ambiguous package identifier ${pkg.id}; artifacts have the same content hash`
     );
   }
   ids.add(pkg.id);
+}
+
+function addContentIdentity(pkg) {
+  const digest = sha256File(pkg.tarball);
+  return {
+    ...pkg,
+    id: `${pkg.id}#sha256:${digest.slice(0, 12)}`
+  };
 }
 
 function rememberTarballPath(tarballPaths, pkg) {
@@ -152,10 +209,11 @@ export function resolveInputs(inputs, packRoot, deps = {}) {
   const tarballPaths = new Set();
 
   for (const input of inputs) {
-    const pkg =
+    const pkg = addContentIdentity(
       input.kind === 'package'
         ? resolvePublished(input.version, packRoot, pack)
-        : resolveLocalTarball(input.path);
+        : resolveLocalTarball(input.path)
+    );
     rememberTarballPath(tarballPaths, pkg);
     rememberId(ids, pkg);
     resolved.push(pkg);

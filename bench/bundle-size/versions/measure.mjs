@@ -195,6 +195,8 @@ export function comparePackages(packages) {
         bundler,
         baseline: baseline.installedVersion,
         candidate: candidate.installedVersion,
+        baselineArtifact: baseline.id,
+        candidateArtifact: candidate.id,
         minBefore: before.minified,
         minAfter: after.minified,
         minDelta: after.minified - before.minified,
