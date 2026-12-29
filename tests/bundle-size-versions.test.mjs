@@ -9,7 +9,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, win32 } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseCli } from '../bench/bundle-size/versions/cli.mjs';
@@ -22,6 +22,7 @@ import {
   installTarball,
   packLocalDirectory,
   resolveInputs,
+  resolveNpmCliPath,
   validateInstalledPackage,
   withTempDir
 } from '../bench/bundle-size/versions/packages.mjs';
@@ -144,6 +145,57 @@ describe('measure-versions CLI', () => {
 });
 
 describe('package selection and comparison', () => {
+  it('resolves standard Windows npm.cmd and npm.exe layouts', () => {
+    for (const commandName of ['npm.cmd', 'npm.exe']) {
+      const commandPath = win32.join('C:\\Program Files\\nodejs', commandName);
+      const cliPath = win32.join(
+        'C:\\Program Files\\nodejs',
+        'node_modules/npm/bin/npm-cli.js'
+      );
+      const existing = new Set([commandPath, cliPath]);
+      assert.equal(
+        resolveNpmCliPath({
+          pathEntries: ['C:\\Program Files\\nodejs'],
+          platform: 'win32',
+          fileExists: (path) => existing.has(path),
+          realpath() {
+            throw new Error('npm shim has no real path');
+          }
+        }),
+        cliPath
+      );
+    }
+  });
+
+  it('resolves a POSIX npm symlink to npm-cli.js', () => {
+    const commandPath = '/usr/bin/npm';
+    const cliPath = '/usr/lib/node_modules/npm/bin/npm-cli.js';
+    assert.equal(
+      resolveNpmCliPath({
+        pathEntries: ['/usr/bin'],
+        platform: 'linux',
+        fileExists: (path) => path === commandPath || path === cliPath,
+        realpath: () => cliPath
+      }),
+      cliPath
+    );
+  });
+
+  it('explains unsupported npm layouts', () => {
+    assert.throws(
+      () =>
+        resolveNpmCliPath({
+          pathEntries: ['C:\\custom\\npm'],
+          platform: 'win32',
+          fileExists: (path) => path.endsWith('npm.cmd'),
+          realpath() {
+            throw new Error('not a file');
+          }
+        }),
+      /Could not locate npm-cli\.js.*standard npm\.cmd\/npm\.exe layout/
+    );
+  });
+
   it('compares the first and last measured packages', () => {
     const packages = [
       fakePackage('1.18.0', 100, 40),
@@ -181,6 +233,29 @@ describe('package selection and comparison', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it('uses neutral wording for duplicate artifact identifiers', async () => {
+    await withTempDir('is-kit-bundle-duplicate-id-', (packRoot) => {
+      assert.throws(
+        () =>
+          resolveInputs(
+            [
+              { kind: 'package', version: '1.0.0' },
+              { kind: 'package', version: '1.0.0' }
+            ],
+            packRoot,
+            {
+              packPublished(_version, destination) {
+                const tarball = join(destination, 'same.tgz');
+                writeFileSync(tarball, 'one artifact');
+                return tarball;
+              }
+            }
+          ),
+        /Duplicate artifact identifier .*selected inputs cannot be distinguished/
+      );
+    });
   });
 
   it('installs, bundles, and compares same-version local tarballs in paths with spaces', async () => {
@@ -241,7 +316,9 @@ describe('package selection and comparison', () => {
       for (const pkg of resolved) {
         measured.push(
           await measurePackage(tooling, pkg, ['demo.mjs'], null, {
-            fixturesDir
+            fixturesDir,
+            installTarball: (tarball, consumer) =>
+              installTarball(tarball, consumer, { offline: true })
           })
         );
       }
@@ -259,7 +336,7 @@ describe('package selection and comparison', () => {
       const before = snapshotTempDirs(failurePrefix);
       await assert.rejects(() =>
         withTempDir(failurePrefix, (consumer) =>
-          installTarball(invalidTarball, consumer)
+          installTarball(invalidTarball, consumer, { offline: true })
         )
       );
       assert.deepEqual(leftoverTempDirs(failurePrefix, before), []);

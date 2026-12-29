@@ -12,39 +12,76 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, join, posix, resolve, win32 } from 'node:path';
 
-function cliPathForCommand(candidate) {
-  let resolved = resolve(candidate);
+function cliPathForCommand(commandPath, pathApi, fileExists, realpath) {
+  let resolved = pathApi.resolve(commandPath);
   try {
-    resolved = realpathSync(candidate);
+    resolved = realpath(commandPath);
   } catch {
     // Windows command shims are text files; inspect their adjacent npm install.
   }
+  const commandDir = pathApi.dirname(resolved);
+  const installDir = pathApi.dirname(commandDir);
   const possibleCliPaths = [
     resolved,
-    join(dirname(resolved), 'node_modules/npm/bin/npm-cli.js'),
-    join(dirname(dirname(resolved)), 'lib/node_modules/npm/bin/npm-cli.js'),
-    join(dirname(dirname(resolved)), 'share/nodejs/npm/bin/npm-cli.js')
+    pathApi.join(commandDir, 'node_modules/npm/bin/npm-cli.js'),
+    pathApi.join(installDir, 'lib/node_modules/npm/bin/npm-cli.js'),
+    pathApi.join(installDir, 'share/nodejs/npm/bin/npm-cli.js')
   ];
   return possibleCliPaths.find(
-    (cliPath) => existsSync(cliPath) && cliPath.endsWith('.js')
+    (candidate) => fileExists(candidate) && candidate.endsWith('.js')
+  );
+}
+
+function cliPathInEntry(entry, platform, pathApi, fileExists, realpath) {
+  const commandNames =
+    platform === 'win32' ? ['npm.cmd', 'npm.exe', 'npm'] : ['npm'];
+  for (const name of commandNames) {
+    const commandPath = pathApi.join(entry, name);
+    if (!fileExists(commandPath)) continue;
+    const cliPath = cliPathForCommand(
+      commandPath,
+      pathApi,
+      fileExists,
+      realpath
+    );
+    if (cliPath) return cliPath;
+  }
+}
+
+/**
+ * Resolve npm's JavaScript CLI from POSIX binaries or Windows command shims.
+ * @param {object} options PATH entries and platform-specific path/file helpers.
+ * @returns Absolute path to npm-cli.js.
+ */
+export function resolveNpmCliPath({
+  pathEntries,
+  platform,
+  pathApi = platform === 'win32' ? win32 : posix,
+  fileExists = existsSync,
+  realpath = realpathSync
+}) {
+  for (const entry of pathEntries) {
+    const cliPath = cliPathInEntry(
+      entry,
+      platform,
+      pathApi,
+      fileExists,
+      realpath
+    );
+    if (cliPath) return cliPath;
+  }
+  throw new Error(
+    'Could not locate npm-cli.js from npm on PATH. Expected an npm executable that resolves to npm-cli.js or a standard npm.cmd/npm.exe layout with node_modules/npm/bin/npm-cli.js beside it.'
   );
 }
 
 function npmCliPath() {
-  const pathEntries = (process.env.PATH ?? '').split(delimiter);
-  const commandNames =
-    process.platform === 'win32' ? ['npm.cmd', 'npm.exe', 'npm'] : ['npm'];
-  for (const entry of pathEntries) {
-    for (const name of commandNames) {
-      const candidate = join(entry, name);
-      if (!existsSync(candidate)) continue;
-      const cliPath = cliPathForCommand(candidate);
-      if (cliPath) return cliPath;
-    }
-  }
-  throw new Error('Could not locate npm-cli.js on PATH');
+  return resolveNpmCliPath({
+    pathEntries: (process.env.PATH ?? '').split(delimiter),
+    platform: process.platform
+  });
 }
 
 const runNpm = (argsList, cwd, env = process.env) => {
@@ -126,23 +163,21 @@ export function packLocalDirectory(sourceDir, destDir) {
   return join(destDir, name);
 }
 
-export function installTarball(tarball, consumer) {
+export function installTarball(tarball, consumer, { offline = false } = {}) {
   writeFileSync(
     join(consumer, 'package.json'),
     JSON.stringify({ private: true, type: 'module' })
   );
-  runNpm(
-    [
-      'install',
-      '--ignore-scripts',
-      '--no-audit',
-      '--no-fund',
-      '--offline',
-      '--package-lock=false',
-      tarball
-    ],
-    consumer
-  );
+  const args = [
+    'install',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+    ...(offline ? ['--offline'] : []),
+    '--package-lock=false',
+    tarball
+  ];
+  runNpm(args, consumer);
 }
 
 function resolvePublished(version, packRoot, pack) {
@@ -173,7 +208,7 @@ function resolveLocalTarball(tarballPath) {
 function rememberId(ids, pkg) {
   if (ids.has(pkg.id)) {
     throw new Error(
-      `Ambiguous package identifier ${pkg.id}; artifacts have the same content hash`
+      `Duplicate artifact identifier ${pkg.id}; selected inputs cannot be distinguished`
     );
   }
   ids.add(pkg.id);
