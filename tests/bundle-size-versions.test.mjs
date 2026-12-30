@@ -3,12 +3,13 @@ import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
+  renameSync,
   readdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, win32 } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseCli } from '../bench/bundle-size/versions/cli.mjs';
@@ -18,11 +19,15 @@ import {
   runRepeats
 } from '../bench/bundle-size/versions/measure.mjs';
 import {
+  installTarball,
+  packLocalDirectory,
   resolveInputs,
+  resolveNpmCliPath,
   validateInstalledPackage,
   withTempDir
 } from '../bench/bundle-size/versions/packages.mjs';
 import { measurePackage } from '../bench/bundle-size/versions/measure.mjs';
+import { loadTooling } from '../bench/bundle-size/versions/bundlers.mjs';
 import { buildReproductionCommand } from '../bench/bundle-size/versions/report.mjs';
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -140,6 +145,57 @@ describe('measure-versions CLI', () => {
 });
 
 describe('package selection and comparison', () => {
+  it('resolves standard Windows npm.cmd and npm.exe layouts', () => {
+    for (const commandName of ['npm.cmd', 'npm.exe']) {
+      const commandPath = win32.join('C:\\Program Files\\nodejs', commandName);
+      const cliPath = win32.join(
+        'C:\\Program Files\\nodejs',
+        'node_modules/npm/bin/npm-cli.js'
+      );
+      const existing = new Set([commandPath, cliPath]);
+      assert.equal(
+        resolveNpmCliPath({
+          pathEntries: ['C:\\Program Files\\nodejs'],
+          platform: 'win32',
+          fileExists: (path) => existing.has(path),
+          realpath() {
+            throw new Error('npm shim has no real path');
+          }
+        }),
+        cliPath
+      );
+    }
+  });
+
+  it('resolves a POSIX npm symlink to npm-cli.js', () => {
+    const commandPath = '/usr/bin/npm';
+    const cliPath = '/usr/lib/node_modules/npm/bin/npm-cli.js';
+    assert.equal(
+      resolveNpmCliPath({
+        pathEntries: ['/usr/bin'],
+        platform: 'linux',
+        fileExists: (path) => path === commandPath || path === cliPath,
+        realpath: () => cliPath
+      }),
+      cliPath
+    );
+  });
+
+  it('explains unsupported npm layouts', () => {
+    assert.throws(
+      () =>
+        resolveNpmCliPath({
+          pathEntries: ['C:\\custom\\npm'],
+          platform: 'win32',
+          fileExists: (path) => path.endsWith('npm.cmd'),
+          realpath() {
+            throw new Error('not a file');
+          }
+        }),
+      /Could not locate npm-cli\.js.*standard npm\.cmd\/npm\.exe layout/
+    );
+  });
+
   it('compares the first and last measured packages', () => {
     const packages = [
       fakePackage('1.18.0', 100, 40),
@@ -154,7 +210,7 @@ describe('package selection and comparison', () => {
     assert.equal(rows[0].minPercent, -50);
   });
 
-  it('rejects colliding tarball identifiers', async () => {
+  it('distinguishes tarballs with matching basenames by content hash', async () => {
     const root = mkdtempSync(join(tmpdir(), 'is-kit-bundle-ids-'));
     try {
       const first = join(root, 'a', 'same.tgz');
@@ -164,18 +220,126 @@ describe('package selection and comparison', () => {
       writeFileSync(first, 'one');
       writeFileSync(second, 'two');
       await withTempDir('is-kit-bundle-packs-test-', async (packRoot) => {
-        assert.throws(
-          () =>
-            resolveInputs(
-              [
-                { kind: 'tarball', path: first },
-                { kind: 'tarball', path: second }
-              ],
-              packRoot
-            ),
-          /Ambiguous package identifier same/
+        const packages = resolveInputs(
+          [
+            { kind: 'tarball', path: first },
+            { kind: 'tarball', path: second }
+          ],
+          packRoot
         );
+        assert.notEqual(packages[0].id, packages[1].id);
+        assert.match(packages[0].id, /#sha256:[a-f0-9]{12}$/);
       });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('uses neutral wording for duplicate artifact identifiers', async () => {
+    await withTempDir('is-kit-bundle-duplicate-id-', (packRoot) => {
+      assert.throws(
+        () =>
+          resolveInputs(
+            [
+              { kind: 'package', version: '1.0.0' },
+              { kind: 'package', version: '1.0.0' }
+            ],
+            packRoot,
+            {
+              packPublished(_version, destination) {
+                const tarball = join(destination, 'same.tgz');
+                writeFileSync(tarball, 'one artifact');
+                return tarball;
+              }
+            }
+          ),
+        /Duplicate artifact identifier .*selected inputs cannot be distinguished/
+      );
+    });
+  });
+
+  it('installs, bundles, and compares same-version local tarballs in paths with spaces', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'is-kit bundle integration '));
+    const fixturesDir = join(root, 'fixture files');
+    const packDir = join(root, 'packed artifacts');
+    mkdirSync(fixturesDir);
+    mkdirSync(packDir);
+    writeFileSync(
+      join(fixturesDir, 'demo.mjs'),
+      "import { isString } from 'is-kit';\nglobalThis.__sink = isString('ok');\n"
+    );
+
+    try {
+      const tarballs = [];
+      for (const [label, implementation] of [
+        [
+          'baseline',
+          "export const isString = (value) => typeof value === 'string';\n"
+        ],
+        [
+          'candidate',
+          "export const isString = (value) => value !== null && typeof value === 'string';\n"
+        ]
+      ]) {
+        const source = join(root, `${label} package`);
+        mkdirSync(join(source, 'dist'), { recursive: true });
+        writeFileSync(
+          join(source, 'package.json'),
+          JSON.stringify({
+            name: 'is-kit',
+            version: '1.0.0',
+            type: 'module',
+            exports: { '.': './dist/index.mjs' }
+          })
+        );
+        writeFileSync(join(source, 'dist/index.mjs'), implementation);
+        const packed = packLocalDirectory(source, packDir);
+        const namedTarball = join(packDir, `${label}.tgz`);
+        renameSync(packed, namedTarball);
+        tarballs.push(namedTarball);
+      }
+
+      const resolved = await withTempDir(
+        'is-kit-bundle-integration-packs-',
+        (packRoot) =>
+          resolveInputs(
+            tarballs.map((path) => ({ kind: 'tarball', path })),
+            packRoot
+          )
+      );
+      assert.notEqual(resolved[0].id, resolved[1].id);
+      assert.match(resolved[0].id, /#sha256:[a-f0-9]{12}$/);
+      assert.match(resolved[1].id, /#sha256:[a-f0-9]{12}$/);
+
+      const tooling = await loadTooling();
+      const measured = [];
+      for (const pkg of resolved) {
+        measured.push(
+          await measurePackage(tooling, pkg, ['demo.mjs'], null, {
+            fixturesDir,
+            installTarball: (tarball, consumer) =>
+              installTarball(tarball, consumer, { offline: true })
+          })
+        );
+      }
+      const [row] = comparePackages(measured);
+      assert.equal(row.baseline, '1.0.0');
+      assert.equal(row.candidate, '1.0.0');
+      assert.equal(row.baselineArtifact, resolved[0].id);
+      assert.equal(row.candidateArtifact, resolved[1].id);
+      assert.equal(row.fixture, 'demo');
+      assert.equal(row.bundler, 'esbuild');
+
+      const invalidTarball = join(root, 'broken package.tgz');
+      writeFileSync(invalidTarball, 'not a tarball');
+      const failurePrefix = 'is-kit-bundle-invalid-tarball-';
+      const before = snapshotTempDirs(failurePrefix);
+      await assert.rejects(() =>
+        withTempDir(failurePrefix, (consumer) =>
+          installTarball(invalidTarball, consumer, { offline: true })
+        )
+      );
+      assert.deepEqual(leftoverTempDirs(failurePrefix, before), []);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

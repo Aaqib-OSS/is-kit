@@ -6,20 +6,100 @@ import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
+  realpathSync,
   readFileSync,
   rmSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, delimiter, join, posix, resolve, win32 } from 'node:path';
 
-const run = (command, argsList, cwd, env = process.env) =>
-  execFileSync(command, argsList, {
-    cwd,
-    env,
-    stdio: 'pipe',
-    encoding: 'utf8'
+function cliPathForCommand(commandPath, pathApi, fileExists, realpath) {
+  let resolved = pathApi.resolve(commandPath);
+  try {
+    resolved = realpath(commandPath);
+  } catch {
+    // Windows command shims are text files; inspect their adjacent npm install.
+  }
+  const commandDir = pathApi.dirname(resolved);
+  const installDir = pathApi.dirname(commandDir);
+  const possibleCliPaths = [
+    resolved,
+    pathApi.join(commandDir, 'node_modules/npm/bin/npm-cli.js'),
+    pathApi.join(installDir, 'lib/node_modules/npm/bin/npm-cli.js'),
+    pathApi.join(installDir, 'share/nodejs/npm/bin/npm-cli.js')
+  ];
+  return possibleCliPaths.find(
+    (candidate) => fileExists(candidate) && candidate.endsWith('.js')
+  );
+}
+
+function cliPathInEntry(entry, platform, pathApi, fileExists, realpath) {
+  const commandNames =
+    platform === 'win32' ? ['npm.cmd', 'npm.exe', 'npm'] : ['npm'];
+  for (const name of commandNames) {
+    const commandPath = pathApi.join(entry, name);
+    if (!fileExists(commandPath)) continue;
+    const cliPath = cliPathForCommand(
+      commandPath,
+      pathApi,
+      fileExists,
+      realpath
+    );
+    if (cliPath) return cliPath;
+  }
+}
+
+/**
+ * Resolve npm's JavaScript CLI from POSIX binaries or Windows command shims.
+ * @param {object} options PATH entries and platform-specific path/file helpers.
+ * @returns Absolute path to npm-cli.js.
+ */
+export function resolveNpmCliPath({
+  pathEntries,
+  platform,
+  pathApi = platform === 'win32' ? win32 : posix,
+  fileExists = existsSync,
+  realpath = realpathSync
+}) {
+  for (const entry of pathEntries) {
+    const cliPath = cliPathInEntry(
+      entry,
+      platform,
+      pathApi,
+      fileExists,
+      realpath
+    );
+    if (cliPath) return cliPath;
+  }
+  throw new Error(
+    'Could not locate npm-cli.js from npm on PATH. Expected an npm executable that resolves to npm-cli.js or a standard npm.cmd/npm.exe layout with node_modules/npm/bin/npm-cli.js beside it.'
+  );
+}
+
+function npmCliPath() {
+  return resolveNpmCliPath({
+    pathEntries: (process.env.PATH ?? '').split(delimiter),
+    platform: process.platform
   });
+}
+
+const runNpm = (argsList, cwd, env = process.env) => {
+  try {
+    return execFileSync(process.execPath, [npmCliPath(), ...argsList], {
+      cwd,
+      env,
+      stdio: 'pipe',
+      encoding: 'utf8'
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `npm ${argsList.map((arg) => JSON.stringify(arg)).join(' ')} failed: ${message}`,
+      { cause: error }
+    );
+  }
+};
 
 /**
  * Create a temporary directory, run `fn`, and always remove the directory.
@@ -57,8 +137,7 @@ export const sha256File = (path) =>
 
 export function packPublished(version, destDir) {
   try {
-    const out = run(
-      'npm',
+    const out = runNpm(
       ['pack', `is-kit@${version}`, '--pack-destination', destDir],
       destDir
     );
@@ -73,27 +152,32 @@ export function packPublished(version, destDir) {
   }
 }
 
-export function installTarball(tarball, consumer) {
+/** Pack a local package directory without passing arguments through a shell. */
+export function packLocalDirectory(sourceDir, destDir) {
+  const out = runNpm(
+    ['pack', sourceDir, '--pack-destination', destDir],
+    sourceDir
+  );
+  const name = out.trim().split(/\r?\n/).filter(Boolean).at(-1);
+  if (!name) throw new Error(`npm pack produced no tarball for ${sourceDir}`);
+  return join(destDir, name);
+}
+
+export function installTarball(tarball, consumer, { offline = false } = {}) {
   writeFileSync(
     join(consumer, 'package.json'),
     JSON.stringify({ private: true, type: 'module' })
   );
-  run(
-    'npm',
-    [
-      'install',
-      '--ignore-scripts',
-      '--no-audit',
-      '--no-fund',
-      '--package-lock=false',
-      tarball
-    ],
-    consumer
-  );
-}
-
-function tarballId(tarballPath) {
-  return basename(tarballPath).replace(/\.tgz$/, '');
+  const args = [
+    'install',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+    ...(offline ? ['--offline'] : []),
+    '--package-lock=false',
+    tarball
+  ];
+  runNpm(args, consumer);
 }
 
 function resolvePublished(version, packRoot, pack) {
@@ -112,7 +196,7 @@ function resolveLocalTarball(tarballPath) {
   const abs = resolve(tarballPath);
   if (!existsSync(abs)) throw new Error(`Missing tarball ${abs}`);
   return {
-    id: tarballId(abs),
+    id: basename(abs).replace(/\.tgz$/, ''),
     source: 'local-tarball',
     requestedVersion: null,
     requestedTarball: tarballPath,
@@ -124,10 +208,18 @@ function resolveLocalTarball(tarballPath) {
 function rememberId(ids, pkg) {
   if (ids.has(pkg.id)) {
     throw new Error(
-      `Ambiguous package identifier ${pkg.id}; use distinct versions or tarball names`
+      `Duplicate artifact identifier ${pkg.id}; selected inputs cannot be distinguished`
     );
   }
   ids.add(pkg.id);
+}
+
+function addContentIdentity(pkg) {
+  const digest = sha256File(pkg.tarball);
+  return {
+    ...pkg,
+    id: `${pkg.id}#sha256:${digest.slice(0, 12)}`
+  };
 }
 
 function rememberTarballPath(tarballPaths, pkg) {
@@ -152,10 +244,11 @@ export function resolveInputs(inputs, packRoot, deps = {}) {
   const tarballPaths = new Set();
 
   for (const input of inputs) {
-    const pkg =
+    const pkg = addContentIdentity(
       input.kind === 'package'
         ? resolvePublished(input.version, packRoot, pack)
-        : resolveLocalTarball(input.path);
+        : resolveLocalTarball(input.path)
+    );
     rememberTarballPath(tarballPaths, pkg);
     rememberId(ids, pkg);
     resolved.push(pkg);

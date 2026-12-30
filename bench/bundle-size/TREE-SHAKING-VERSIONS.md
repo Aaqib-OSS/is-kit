@@ -72,9 +72,12 @@ rejected because they would produce ambiguous package identifiers.
 
 If a `--tarball` is supplied, the harness treats it as a user-provided local
 artifact even when the filename matches a published release. A recorded
-SHA-256 digest identifies the bytes that were measured. It does not
-independently authenticate that a local tarball is the published registry
-artifact.
+SHA-256 digest identifies the bytes that were measured. The report IDs include
+the first 12 digest characters for both registry-packed and local artifacts,
+so two different local tarballs with the same package version remain distinct.
+The digest does not independently authenticate a local tarball as a published
+registry artifact. Comparison rows show both artifact IDs as well as installed
+versions.
 
 Generated `results.json` and dumped bundles are gitignored. Re-run the harness
 when you need numbers; do not commit snapshots. The JSON report records the
@@ -90,6 +93,50 @@ The harness entry point is `measure-versions.mjs`. CLI parsing lives in
 `versions/packages.mjs`, bundler configuration in `versions/bundlers.mjs`,
 measurement and comparison in `versions/measure.mjs`, and report output in
 `versions/report.mjs`.
+
+## Pre-release check
+
+Before a minor or major release, compare the local release candidate against
+the previous published version. Run this after the release build and from the
+repository root:
+
+```sh
+pnpm build
+npm pack --pack-destination bench/bundle-size
+pnpm bench:bundle-versions -- --package 1.18.1 --tarball "bench/bundle-size/is-kit-1.18.2.tgz" --repeat 2
+```
+
+Replace `1.18.1` with the previous published version and use the tarball name
+printed by `npm pack` for the candidate. The `--tarball` path can contain
+spaces. The comparison output and JSON report show each artifact's package
+version and content-derived ID, so a locally packed candidate is distinguishable
+even when its `package.json` version matches another artifact.
+
+For ordinary pull requests, run only targeted fixtures or no version matrix.
+The full comparison matrix is a recommended pre-release check for minor and
+major releases, not a required CI gate. No fixed byte threshold is applied.
+
+Review raw and compressed results together. Unminified sizes help locate
+retained code but can include temporary-path comments and vary between runs;
+minified bytes and gzip-min bytes are the primary comparison measurements. A
+meaningful regression is a repeatable increase on the same fixture and
+bundler, especially when both minified and gzip sizes grow. Inspect the dumped
+bundles and the specific fixture before attributing a change to the library.
+Small changes to wrappers or compression can move raw bytes without materially
+changing transferred gzip size.
+
+The reported **103 B** result is the minified output for the minimal
+`isString` import fixture with the documented esbuild 0.25.0 configuration
+(`bundle`, ESM, `target: es2020`, browser platform, tree shaking and minification
+enabled). It is not the size of the whole library or a typical application
+bundle. The composition-heavy `struct` fixture measured 2,134 B minified and
+900 B gzip-min with the same v1.18.1 setup because its imported schema helpers
+remain in use. Bundler choice and options, output format, minification, and
+support for `/* @__PURE__ */` annotations all affect what can be removed and
+the resulting size. The existing Rollup + Terser measurements illustrate that
+the same minimal fixture can produce a different result under another
+configuration; see the verified tables above. Do not compare numbers from
+different fixtures or configurations as if they were interchangeable.
 
 ## Methodology
 
