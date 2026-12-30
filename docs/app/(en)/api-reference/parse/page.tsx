@@ -75,6 +75,27 @@ safeJsonParse('"hello"', (value): value is string => {
 });
 // throws Error('guard failed')`;
 
+const jsonCheckSample = `import {
+  constraint,
+  isNumberPrimitive,
+  safeJsonParse,
+  safeParse,
+} from 'is-kit';
+
+const positive = constraint((value: number) => value > 0);
+
+function parsePositiveJson(input: string) {
+  const decoded = safeJsonParse(input, isNumberPrimitive);
+  if (!decoded.valid) return decoded;
+
+  return safeParse(positive, decoded.value);
+}
+
+parsePositiveJson('42'); // { valid: true, value: 42 }
+parsePositiveJson('-1'); // { valid: false } (constraint failure)
+parsePositiveJson('"42"'); // { valid: false } (type mismatch, no coercion)
+parsePositiveJson('{'); // { valid: false } (malformed JSON)`;
+
 export default function ParsePage() {
   return (
     <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.parse}>
@@ -181,6 +202,25 @@ export default function ParsePage() {
           </Paragraph>
         </Stack>
         <CodeBlock code={errorBoundarySample} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Validate JSON with a Check</Heading>
+          <Paragraph>
+            <code>safeJsonParse</code> accepts a type predicate (Guard), not a{' '}
+            <code>Check</code>. To enforce a value constraint on decoded JSON,
+            decode and validate the type with <code>safeJsonParse</code> first,
+            then apply the <code>Check</code> separately with{' '}
+            <code>safeParse</code> (or <code>safeParseWith</code>).
+          </Paragraph>
+          <Paragraph>
+            Malformed JSON, a decoded value that fails the Guard (without
+            coercion), and a correctly typed value that fails the{' '}
+            <code>Check</code> all return <code>{'{ valid: false }'}</code>.
+            Exceptions thrown by either validator still propagate to the caller.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={jsonCheckSample} language='ts' />
       </Stack>
     </ApiReferenceLayout>
   );
