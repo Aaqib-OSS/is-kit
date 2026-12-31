@@ -33,6 +33,10 @@ const selectedSources = [
   [
     'app/(en)/api-reference/logic/page.tsx',
     ['troubleshootingInput', 'troubleshootingOrder', 'troubleshootingCheck']
+  ],
+  [
+    'app/(en)/api-reference/combinators/record-of/page.tsx',
+    ['inheritedAccessSample']
   ]
 ];
 const standardSchemaGuide =
@@ -347,26 +351,36 @@ try {
     writeFileSync(path, example);
     return path;
   });
-  const temporaryConfigPath = join(temporaryDirectory, 'tsconfig.json');
-  writeFileSync(
-    temporaryConfigPath,
-    JSON.stringify(
-      {
-        extends: configPath,
-        compilerOptions: { noEmit: true },
-        files: [...examplePaths, negativesPath],
-        include: []
-      },
-      null,
-      2
-    )
+  for (const [variant, extraCompilerOptions] of [
+    ['default', {}],
+    ['noUncheckedIndexedAccess', { noUncheckedIndexedAccess: true }]
+  ]) {
+    const temporaryConfigPath = join(
+      temporaryDirectory,
+      `tsconfig.${variant}.json`
+    );
+    writeFileSync(
+      temporaryConfigPath,
+      JSON.stringify(
+        {
+          extends: configPath,
+          compilerOptions: { noEmit: true, ...extraCompilerOptions },
+          files: [...examplePaths, negativesPath],
+          include: []
+        },
+        null,
+        2
+      )
+    );
+    execFileSync(
+      process.execPath,
+      [compilerPath, '--project', temporaryConfigPath],
+      { cwd: repositoryRoot, stdio: 'inherit' }
+    );
+  }
+  console.log(
+    'The documentation examples type-check with and without noUncheckedIndexedAccess.'
   );
-  execFileSync(
-    process.execPath,
-    [compilerPath, '--project', temporaryConfigPath],
-    { cwd: repositoryRoot, stdio: 'inherit' }
-  );
-  console.log('The documentation examples type-check.');
   if (typescript71Examples.length > 0) runTypescript71Examples();
   // WHY: Packed TypeScript compatibility passes a custom compiler and only
   // needs the type-check. Runtime interoperability checks stay on the default

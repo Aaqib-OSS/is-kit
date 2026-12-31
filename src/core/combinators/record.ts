@@ -14,8 +14,13 @@ type RecordOfResult<K extends string, V> = string extends K
  * every key represented by the guarded key type.
  *
  * Every own string-keyed property is validated, including non-enumerable
- * properties. Symbol-keyed properties are not validated; they sit outside
- * the string-keyed record type this predicate narrows to.
+ * properties. Inherited and symbol-keyed properties are not validated; they
+ * sit outside the string-keyed record type this predicate narrows to.
+ *
+ * Ordinary property access may still resolve an inherited value after validation.
+ * For dynamic access, check Object.hasOwn and narrow the retrieved value again.
+ * noUncheckedIndexedAccess detects missing keys, not inherited values; ownership
+ * alone neither proves the value type nor guarantees a stable getter result.
  *
  * Compatibility note: non-enumerable string-keyed properties used to be
  * ignored. An object whose non-enumerable property fails either guard is now

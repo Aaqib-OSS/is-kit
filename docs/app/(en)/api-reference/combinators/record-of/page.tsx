@@ -28,6 +28,27 @@ const good = { a: 1 };
 Object.defineProperty(good, 'hidden', { value: 2, enumerable: false });
 isStringNumberRecord(good); // true`;
 
+const inheritedAccessSample = `import { recordOf, isString, isNumber } from 'is-kit';
+
+const guard = recordOf(isString, isNumber);
+
+// Counterexample: the empty object passes, yet indexed access can resolve
+// Object.prototype.toString instead of a validated number. Do not rely on this.
+const empty: unknown = {};
+if (guard(empty)) {
+  const key = 'toString';
+  const inherited = empty[key];
+  console.log(inherited);
+}
+
+function readNumber(input: unknown, key: string): number | undefined {
+  if (guard(input) && Object.hasOwn(input, key)) {
+    const value = input[key];
+    if (typeof value === 'number') return value;
+  }
+  return undefined;
+}`;
+
 const contractSample = `import { oneOfValues, recordOf, isNumber, isString } from 'is-kit';
 
 // Symbol-keyed properties are not validated.
@@ -76,9 +97,9 @@ export default function RecordOfPage() {
           <Paragraph>
             <code>recordOf</code> validates every own string-keyed property,
             including non-enumerable properties. Numeric property keys are
-            passed to the key guard as strings. Symbol-keyed properties are
-            outside the string-keyed record contract and are not validated, so
-            they never cause a rejection.
+            passed to the key guard as strings. Inherited and symbol-keyed
+            properties are outside the string-keyed record contract and are not
+            validated, so they never cause a rejection.
           </Paragraph>
           <Paragraph>
             Validation is a single-pass observation during the call, not an
@@ -94,6 +115,32 @@ export default function RecordOfPage() {
         </Stack>
         <CodeBlock code={hiddenSample} language='ts' />
         <CodeBlock code={contractSample} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='sm'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>Inherited property access</Heading>
+          <Paragraph>
+            Validation covers own string-keyed properties only. It does not
+            validate inherited properties. Ordinary property access can
+            therefore resolve an inherited value after validation, even for an
+            empty object. For example, an empty object passes{' '}
+            <code>recordOf(isString, isNumber)</code>, while indexed access with
+            key <code>&apos;toString&apos;</code> returns the inherited{' '}
+            <code>Object.prototype.toString</code> function instead of a
+            validated number. Ordinary named access such as{' '}
+            <code>record.toString</code> can resolve inherited members in the
+            same way.
+          </Paragraph>
+          <Paragraph>
+            <code>noUncheckedIndexedAccess</code> addresses missing indexed
+            keys; it does not exclude inherited values.{' '}
+            <code>Object.hasOwn</code> checks ownership, but ownership alone
+            neither proves the value type nor guarantees that a getter returns a
+            stable result. Narrow the retrieved value independently for dynamic
+            access.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={inheritedAccessSample} language='ts' />
       </Stack>
     </ApiReferenceLayout>
   );
