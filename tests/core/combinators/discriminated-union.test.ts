@@ -265,6 +265,57 @@ describe('discriminatedUnion', () => {
     });
   });
 
+  it.each([
+    ['an Error', new Error('Fallback factory failed.')],
+    ['a non-Error object', { reason: 'Fallback factory failed.' }],
+    ['a string', 'Fallback factory failed.']
+  ])(
+    'propagates %s thrown by the fallback factory unchanged',
+    (_, sentinel) => {
+      const branchCalls: string[] = [];
+      const fallbackCalls: Array<
+        readonly [unknown, string | number | symbol | boolean]
+      > = [];
+      const classifyEvent = discriminatedUnionWithFallback<Event>()(
+        'kind',
+        ['click', 'scroll'],
+        {
+          click: (value: unknown): value is ClickEvent => {
+            branchCalls.push('click');
+            return true;
+          },
+          scroll: (value: unknown): value is ScrollEvent => {
+            branchCalls.push('scroll');
+            return true;
+          }
+        },
+        {
+          tag: 'unknown',
+          create: (input, originalKind) => {
+            fallbackCalls.push([input, originalKind]);
+            throw sentinel;
+          }
+        }
+      );
+      const unknownEvent = { kind: 'hover', target: 'button' };
+
+      let thrown: unknown;
+      let didThrow = false;
+      try {
+        classifyEvent(unknownEvent);
+      } catch (error) {
+        didThrow = true;
+        thrown = error;
+      }
+
+      expect(didThrow).toBe(true);
+      expect(thrown).toBe(sentinel);
+      expect(fallbackCalls).toEqual([[unknownEvent, 'hover']]);
+      expect(fallbackCalls[0][0]).toBe(unknownEvent);
+      expect(branchCalls).toEqual([]);
+    }
+  );
+
   it('uses raw discriminant values to select the fallback', () => {
     type NumericEvent = { kind: 1; value: number } | { kind: 2; value: number };
     type BooleanEvent =
