@@ -161,4 +161,128 @@ describe('recordOf (key/value guards)', () => {
     const u: unknown = { a: 1, b: 2 };
     expect(guard(u)).toBe(true);
   });
+
+  it('validates a key before reading its value and running the value guard', () => {
+    const calls: string[] = [];
+    const obj: Record<string, unknown> = {};
+    for (const [key, value] of [
+      ['first', 1],
+      ['second', 2]
+    ] as const) {
+      Object.defineProperty(obj, key, {
+        enumerable: true,
+        get() {
+          calls.push(`get:${key}`);
+          return value;
+        }
+      });
+    }
+
+    const keyGuard = (key: unknown): key is string => {
+      calls.push(`key:${String(key)}`);
+      return typeof key === 'string';
+    };
+    const valueGuard = (value: unknown): value is number => {
+      calls.push(`value:${String(value)}`);
+      return typeof value === 'number';
+    };
+
+    expect(recordOf(keyGuard, valueGuard)(obj)).toBe(true);
+    expect(calls).toEqual([
+      'key:first',
+      'get:first',
+      'value:1',
+      'key:second',
+      'get:second',
+      'value:2'
+    ]);
+  });
+
+  it('skips the getter and value guard when the key guard rejects a key', () => {
+    const calls: string[] = [];
+    const obj: Record<string, unknown> = {};
+    Object.defineProperty(obj, 'allowed', {
+      enumerable: true,
+      get() {
+        calls.push('get:allowed');
+        return 1;
+      }
+    });
+    Object.defineProperty(obj, 'rejected', {
+      enumerable: true,
+      get() {
+        calls.push('get:rejected');
+        return 2;
+      }
+    });
+
+    const keyGuard = (key: unknown): key is 'allowed' | 'rejected' => {
+      calls.push(`key:${String(key)}`);
+      return key === 'allowed';
+    };
+    const valueGuard = (value: unknown): value is number => {
+      calls.push(`value:${String(value)}`);
+      return true;
+    };
+
+    expect(recordOf(keyGuard, valueGuard)(obj)).toBe(false);
+    expect(calls).toEqual([
+      'key:allowed',
+      'get:allowed',
+      'value:1',
+      'key:rejected'
+    ]);
+  });
+
+  it('skips later entries when the value guard rejects a value', () => {
+    const calls: string[] = [];
+    const obj: Record<string, unknown> = {};
+    for (const [key, value] of [
+      ['first', 'nope'],
+      ['second', 2]
+    ] as const) {
+      Object.defineProperty(obj, key, {
+        enumerable: true,
+        get() {
+          calls.push(`get:${key}`);
+          return value;
+        }
+      });
+    }
+
+    const keyGuard = (key: unknown): key is string => {
+      calls.push(`key:${String(key)}`);
+      return typeof key === 'string';
+    };
+    const valueGuard = (value: unknown): value is number => {
+      calls.push(`value:${String(value)}`);
+      return typeof value === 'number';
+    };
+
+    expect(recordOf(keyGuard, valueGuard)(obj)).toBe(false);
+    expect(calls).toEqual(['key:first', 'get:first', 'value:nope']);
+  });
+
+  it('visits own string-keyed properties in property enumeration order', () => {
+    const keys: unknown[] = [];
+    const obj: Record<string, number> = {};
+    Object.defineProperty(obj, 'charlie', { enumerable: true, get: () => 3 });
+    Object.defineProperty(obj, 'alpha', { enumerable: true, get: () => 1 });
+    Object.defineProperty(obj, 'bravo', { enumerable: true, get: () => 2 });
+    Object.defineProperty(obj, 'hidden', { enumerable: false, value: 4 });
+
+    const guard = recordOf((key: unknown): key is string => {
+      keys.push(key);
+      return typeof key === 'string';
+    }, isNumber);
+
+    expect(guard(obj)).toBe(true);
+    expect(keys).toEqual(['charlie', 'alpha', 'bravo', 'hidden']);
+    expect(Object.getOwnPropertyNames(obj)).toEqual([
+      'charlie',
+      'alpha',
+      'bravo',
+      'hidden'
+    ]);
+  });
 });
