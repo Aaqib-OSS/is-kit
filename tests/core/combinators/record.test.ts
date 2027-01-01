@@ -32,7 +32,7 @@ describe('recordOf (key/value guards)', () => {
     expect(guard({ a: 1, b: '2' })).toBe(false);
   });
 
-  it('Object.keys treats numeric literal keys as strings', () => {
+  it('treats numeric literal keys as string keys', () => {
     const guard = recordOf(isString, isNumber);
 
     expect(guard({ 1: 1, 2: 2 })).toBe(true);
@@ -64,7 +64,7 @@ describe('recordOf (key/value guards)', () => {
     expect(guard({ '0': 1, x: 2 } as Record<string, number>)).toBe(false);
   });
 
-  it('ignores symbol keys (Object.keys does not include symbols)', () => {
+  it('ignores symbol keys (Object.getOwnPropertyNames excludes symbols)', () => {
     const sym = Symbol('k');
     const obj: any = { a: 1 };
     obj[sym] = 'not-checked';
@@ -152,7 +152,7 @@ describe('recordOf (key/value guards)', () => {
     expect(guard(obj)).toBe(true);
   });
 
-  it('narrows to Readonly<Record<"a"|"b", number>> with a literal-key guard', () => {
+  it('accepts matching keys at runtime with a literal-key guard', () => {
     const isAB = (k: unknown): k is 'a' | 'b' =>
       typeof k === 'string' && (k === 'a' || k === 'b');
 
