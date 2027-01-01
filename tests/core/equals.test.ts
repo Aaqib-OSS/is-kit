@@ -70,6 +70,76 @@ describe('equalsKey', () => {
     expect(isUser(nil)).toBe(true);
   });
 
+  it('reads an own getter for the selected key once on matching and nonmatching values', () => {
+    const isUser = equalsKey('kind', 'user');
+    let matchingReads = 0;
+    const matching = {
+      get kind() {
+        matchingReads += 1;
+        return 'user';
+      }
+    };
+    let nonMatchingReads = 0;
+    const nonMatching = {
+      get kind() {
+        nonMatchingReads += 1;
+        return 'admin';
+      }
+    };
+
+    expect(isUser(matching)).toBe(true);
+    expect(matchingReads).toBe(1);
+    expect(isUser(nonMatching)).toBe(false);
+    expect(nonMatchingReads).toBe(1);
+  });
+
+  it('does not read an unrelated getter', () => {
+    let unrelatedReads = 0;
+    const input = {
+      kind: 'user',
+      get other() {
+        unrelatedReads += 1;
+        return 'value';
+      }
+    };
+
+    expect(equalsKey('kind', 'user')(input)).toBe(true);
+    expect(unrelatedReads).toBe(0);
+  });
+
+  it('does not invoke an inherited getter', () => {
+    let inheritedReads = 0;
+    const prototype = {
+      get kind() {
+        inheritedReads += 1;
+        return 'user';
+      }
+    };
+    const input = Object.create(prototype) as object;
+
+    expect(equalsKey('kind', 'user')(input)).toBe(false);
+    expect(inheritedReads).toBe(0);
+  });
+
+  it('propagates the exact thrown value from an own getter', () => {
+    const thrown = new Error('getter failed');
+    const input = {
+      get kind(): string {
+        throw thrown;
+      }
+    };
+    const isUser = equalsKey('kind', 'user');
+    let caught: unknown;
+
+    try {
+      isUser(input);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBe(thrown);
+  });
+
   it('matches a checked key without requiring unrelated properties', () => {
     const isPaid = equalsKey('kind', 'paid');
 
