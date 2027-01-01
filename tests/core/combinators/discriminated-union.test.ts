@@ -97,6 +97,77 @@ describe('discriminatedUnion', () => {
     expect(calls[0][1]).toBe(scroll);
   });
 
+  it('propagates an error thrown by the selected branch guard unchanged', () => {
+    const failure = new Error('click guard failed');
+    const calls: Array<readonly [string, unknown]> = [];
+    const isThrowingEvent = discriminatedUnion<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      {
+        click: (value: unknown): value is ClickEvent => {
+          calls.push(['click', value]);
+          throw failure;
+        },
+        scroll: (value: unknown): value is ScrollEvent => {
+          calls.push(['scroll', value]);
+          return true;
+        }
+      }
+    );
+    const click = { kind: 'click', x: 12, y: 24 };
+
+    let thrown: unknown;
+    try {
+      isThrowingEvent(click);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(calls).toEqual([['click', click]]);
+    expect(calls[0][1]).toBe(click);
+  });
+
+  it('propagates a known-member branch guard error without invoking the fallback', () => {
+    const failure = new Error('click guard failed');
+    const calls: Array<readonly [string, unknown]> = [];
+    let fallbackCalls = 0;
+    const classifyEvent = discriminatedUnionWithFallback<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      {
+        click: (value: unknown): value is ClickEvent => {
+          calls.push(['click', value]);
+          throw failure;
+        },
+        scroll: (value: unknown): value is ScrollEvent => {
+          calls.push(['scroll', value]);
+          return true;
+        }
+      },
+      {
+        tag: 'unknown',
+        create: (input, originalKind) => {
+          fallbackCalls += 1;
+          return { input, originalKind };
+        }
+      }
+    );
+    const click = { kind: 'click', x: 12, y: 24 };
+
+    let thrown: unknown;
+    try {
+      classifyEvent(click);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(calls).toEqual([['click', click]]);
+    expect(calls[0][1]).toBe(click);
+    expect(fallbackCalls).toBe(0);
+  });
+
   it('rejects an undeclared discriminant without invoking any branch guard', () => {
     const calls: string[] = [];
     const isRecordedEvent = discriminatedUnion<Event>()(
