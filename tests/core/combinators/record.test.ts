@@ -285,4 +285,80 @@ describe('recordOf (key/value guards)', () => {
       'hidden'
     ]);
   });
+
+  it('propagates a non-Error sentinel from the key guard without reading its value', () => {
+    const sentinel = { code: 'key-guard-stop' };
+    const calls: string[] = [];
+    const obj: Record<string, unknown> = {};
+    for (const [key, value] of [
+      ['first', 1],
+      ['second', 2]
+    ] as const) {
+      Object.defineProperty(obj, key, {
+        enumerable: true,
+        get() {
+          calls.push(`get:${key}`);
+          return value;
+        }
+      });
+    }
+
+    const keyGuard = (key: unknown): key is string => {
+      calls.push(`key:${String(key)}`);
+      if (key === 'first') throw sentinel;
+      return typeof key === 'string';
+    };
+    const valueGuard = (value: unknown): value is number => {
+      calls.push(`value:${String(value)}`);
+      return typeof value === 'number';
+    };
+
+    let thrown: unknown;
+    try {
+      recordOf(keyGuard, valueGuard)(obj);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(sentinel);
+    expect(calls).toEqual(['key:first']);
+  });
+
+  it('propagates an error from the value guard and stops visiting later entries', () => {
+    const failure = new RangeError('value guard failed');
+    const calls: string[] = [];
+    const obj: Record<string, unknown> = {};
+    for (const [key, value] of [
+      ['first', 1],
+      ['second', 2]
+    ] as const) {
+      Object.defineProperty(obj, key, {
+        enumerable: true,
+        get() {
+          calls.push(`get:${key}`);
+          return value;
+        }
+      });
+    }
+
+    const keyGuard = (key: unknown): key is string => {
+      calls.push(`key:${String(key)}`);
+      return typeof key === 'string';
+    };
+    const valueGuard = (value: unknown): value is number => {
+      calls.push(`value:${String(value)}`);
+      if (value === 1) throw failure;
+      return typeof value === 'number';
+    };
+
+    let thrown: unknown;
+    try {
+      recordOf(keyGuard, valueGuard)(obj);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(calls).toEqual(['key:first', 'get:first', 'value:1']);
+  });
 });
